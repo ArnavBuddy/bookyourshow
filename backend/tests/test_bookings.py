@@ -170,20 +170,18 @@ class TestBookingsAPI(APITestCase):
         ).json()
         self.assertEqual(self._get_event_seats(event["id"]), 6)
 
-        # Bob and Admin cannot cancel Alice's booking
         bob_cancel = self.client.post(f"/api/bookings/{booking['id']}/cancel", headers=self.bob_headers)
         self.assertEqual(bob_cancel.status_code, 403)
         admin_cancel = self.client.post(f"/api/bookings/{booking['id']}/cancel", headers=self.admin_headers)
         self.assertEqual(admin_cancel.status_code, 403)
         self.assertEqual(self._get_event_seats(event["id"]), 6)
 
-        # Alice cancels successfully -> seats restored to 10
         alice_cancel = self.client.post(f"/api/bookings/{booking['id']}/cancel", headers=self.alice_headers)
         self.assertEqual(alice_cancel.status_code, 200)
         self.assertEqual(alice_cancel.json()["status"], "cancelled")
+        self.assertFalse(alice_cancel.json()["can_cancel"])
         self.assertEqual(self._get_event_seats(event["id"]), 10)
 
-        # Cannot cancel the same booking twice
         second_cancel = self.client.post(f"/api/bookings/{booking['id']}/cancel", headers=self.alice_headers)
         self.assertIn(second_cancel.status_code, (400, 409))
         self.assertEqual(self._get_event_seats(event["id"]), 10)
@@ -196,7 +194,6 @@ class TestBookingsAPI(APITestCase):
             headers=self.alice_headers,
         ).json()
 
-        # Simulate event time having now passed by moving event date_time to the past
         self.client.put(
             f"/api/events/{event['id']}",
             json={"date_time": _iso_offset(hours=-1)},
@@ -207,6 +204,37 @@ class TestBookingsAPI(APITestCase):
         self.assertEqual(cancel_res.status_code, 400)
         self.assertIn("started", cancel_res.json()["detail"].lower())
         self.assertEqual(self._get_event_seats(event["id"]), 8)
+
+    def test_exact_seat_exhaustion_and_missing_resource_404_guards(self) -> None:
+        event = self._create_event(seats_available=3)
+
+        exact_ok = self.client.post(
+            f"/api/events/{event['id']}/book",
+            json={"tickets": 3},
+            headers=self.alice_headers,
+        )
+        self.assertEqual(exact_ok.status_code, 201)
+        self.assertEqual(self._get_event_seats(event["id"]), 0)
+
+        sold_out = self.client.post(
+            f"/api/events/{event['id']}/book",
+            json={"tickets": 1},
+            headers=self.bob_headers,
+        )
+        self.assertEqual(sold_out.status_code, 400)
+
+        self.assertEqual(
+            self.client.post("/api/events/99999/book", json={"tickets": 1}, headers=self.alice_headers).status_code,
+            404,
+        )
+        self.assertEqual(
+            self.client.post("/api/events/99999/add-seats", json={"seats": 10}, headers=self.admin_headers).status_code,
+            404,
+        )
+        self.assertEqual(
+            self.client.post("/api/bookings/99999/cancel", headers=self.alice_headers).status_code,
+            404,
+        )
 
 
 if __name__ == "__main__":
