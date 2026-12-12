@@ -1,0 +1,121 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import { CalendarX2 } from 'lucide-react';
+import { api } from '../api/client';
+import BookingModal from '../components/BookingModal';
+import EventCard from '../components/EventCard';
+import SearchFilterBar from '../components/SearchFilterBar';
+
+const EMPTY_FILTERS = {
+  name: '',
+  venue: '',
+  category: '',
+  start_date: '',
+  end_date: '',
+  min_price: '',
+  max_price: '',
+};
+
+export default function EventsPage({ onNotify }) {
+  const [events, setEvents] = useState([]);
+  const [filters, setFilters] = useState(EMPTY_FILTERS);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [selectedEvent, setSelectedEvent] = useState(null);
+
+  const loadEvents = useCallback(async (activeFilters = EMPTY_FILTERS) => {
+    setLoading(true);
+    setError('');
+    try {
+      const hasFilters = Object.values(activeFilters).some((v) => v !== '');
+      const data = hasFilters
+        ? await api.searchEvents(activeFilters)
+        : await api.listEvents(false);
+      setEvents(data);
+    } catch (err) {
+      setError(err.message || 'Could not load upcoming events.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadEvents();
+  }, [loadEvents]);
+
+  const handleReset = () => {
+    setFilters(EMPTY_FILTERS);
+    loadEvents(EMPTY_FILTERS);
+  };
+
+  const handleBooked = (booking) => {
+    setSelectedEvent(null);
+    onNotify(
+      `Booked ${booking.tickets} ticket(s) for "${booking.event_name}" — Total ₹${Number(
+        booking.total_price
+      ).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`
+    );
+    loadEvents(filters);
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
+        <div>
+          <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">
+            Upcoming Events
+          </h1>
+          <p className="mt-1 text-sm text-slate-500">
+            Explore live concerts, conferences, sports, and theatre shows ready to book.
+          </p>
+        </div>
+        <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+          {events.length} event{events.length === 1 ? '' : 's'} shown
+        </span>
+      </div>
+
+      <SearchFilterBar
+        filters={filters}
+        onChange={setFilters}
+        onSearch={() => loadEvents(filters)}
+        onReset={handleReset}
+      />
+
+      {error && (
+        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+          {error}
+        </div>
+      )}
+
+      {loading ? (
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+          {[1, 2, 3].map((i) => (
+            <div
+              key={i}
+              className="h-64 animate-pulse rounded-2xl border border-slate-200 bg-white p-5"
+            />
+          ))}
+        </div>
+      ) : events.length === 0 ? (
+        <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-16 text-center">
+          <CalendarX2 className="h-10 w-10 text-slate-300" />
+          <h3 className="mt-3 text-base font-semibold text-slate-800">No matching events found</h3>
+          <p className="mt-1 text-sm text-slate-500">
+            Try adjusting or resetting your search filters.
+          </p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+          {events.map((ev) => (
+            <EventCard key={ev.id} event={ev} onBookClick={setSelectedEvent} />
+          ))}
+        </div>
+      )}
+
+      <BookingModal
+        event={selectedEvent}
+        onClose={() => setSelectedEvent(null)}
+        onBooked={handleBooked}
+      />
+    </div>
+  );
+}
