@@ -1,5 +1,6 @@
-"""Event request and response schemas."""
+"""Event request, filter, and response schemas."""
 
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Optional
 
@@ -20,6 +21,20 @@ def normalize_utc_iso(value: str | datetime) -> str:
     else:
         dt = dt.astimezone(timezone.utc)
     return dt.replace(microsecond=0).isoformat()
+
+
+@dataclass(frozen=True)
+class EventSearchFilter:
+    """Immutable value object encapsulating normalized event search criteria."""
+
+    name: str | None = None
+    venue: str | None = None
+    category: str | None = None
+    start_date: str | None = None
+    end_date: str | None = None
+    min_price: float | None = None
+    max_price: float | None = None
+    include_past: bool = False
 
 
 class EventCreate(BaseModel):

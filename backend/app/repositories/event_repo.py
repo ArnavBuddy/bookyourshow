@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from app.database import Database
+from app.schemas.event import EventSearchFilter
 
 
 class EventRepository:
@@ -38,46 +39,34 @@ class EventRepository:
             rows = conn.execute("SELECT * FROM events ORDER BY date_time ASC").fetchall()
             return [dict(r) for r in rows]
 
-    def search(
-        self,
-        *,
-        name: str | None = None,
-        venue: str | None = None,
-        category: str | None = None,
-        start_date: str | None = None,
-        end_date: str | None = None,
-        min_price: float | None = None,
-        max_price: float | None = None,
-        include_past: bool = False,
-        now_iso: str | None = None,
-    ) -> list[dict[str, Any]]:
+    def search(self, filters: EventSearchFilter, now_iso: str) -> list[dict[str, Any]]:
         clauses: list[str] = []
         params: list[Any] = []
 
-        if not include_past and now_iso is not None:
+        if not filters.include_past:
             clauses.append("date_time > ?")
             params.append(now_iso)
-        if name:
+        if filters.name:
             clauses.append("LOWER(name) LIKE ?")
-            params.append(f"%{name.strip().lower()}%")
-        if venue:
+            params.append(f"%{filters.name.strip().lower()}%")
+        if filters.venue:
             clauses.append("LOWER(venue) LIKE ?")
-            params.append(f"%{venue.strip().lower()}%")
-        if category:
+            params.append(f"%{filters.venue.strip().lower()}%")
+        if filters.category:
             clauses.append("LOWER(category) = ?")
-            params.append(category.strip().lower())
-        if start_date:
+            params.append(filters.category.strip().lower())
+        if filters.start_date:
             clauses.append("date_time >= ?")
-            params.append(start_date)
-        if end_date:
+            params.append(filters.start_date)
+        if filters.end_date:
             clauses.append("date_time <= ?")
-            params.append(end_date)
-        if min_price is not None:
+            params.append(filters.end_date)
+        if filters.min_price is not None:
             clauses.append("ticket_price >= ?")
-            params.append(min_price)
-        if max_price is not None:
+            params.append(filters.min_price)
+        if filters.max_price is not None:
             clauses.append("ticket_price <= ?")
-            params.append(max_price)
+            params.append(filters.max_price)
 
         where_sql = f"WHERE {' AND '.join(clauses)}" if clauses else ""
         sql = f"SELECT * FROM events {where_sql} ORDER BY date_time ASC"

@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, Query, status
 from app.database import Database
 from app.dependencies import get_current_user, get_db, require_admin
 from app.repositories.event_repo import EventRepository
-from app.schemas.event import EventCreate, EventResponse, EventUpdate
+from app.schemas.event import EventCreate, EventResponse, EventSearchFilter, EventUpdate
 from app.services.event_service import EventService
 
 router = APIRouter(prefix="/api/events", tags=["Events"])
@@ -51,7 +51,7 @@ def search_events(
     service: EventService = Depends(_get_event_service),
 ) -> list[EventResponse]:
     """Search for events by name, venue, category, date range, or price range."""
-    return service.search_events(
+    filters = EventSearchFilter(
         name=name,
         venue=venue,
         category=category,
@@ -61,6 +61,7 @@ def search_events(
         max_price=max_price,
         include_past=include_past,
     )
+    return service.search_events(filters)
 
 
 @router.put("/{event_id}", response_model=EventResponse, status_code=status.HTTP_200_OK)

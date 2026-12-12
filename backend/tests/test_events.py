@@ -130,7 +130,6 @@ class TestEventsAPI(APITestCase):
         )
         self.assertEqual(dup_update.status_code, 409)
 
-        # Updating an event while retaining its own event_code must succeed
         self_update = self.client.put(
             f"/api/events/{first['id']}",
             json={"event_code": "CONF-2026", "ticket_price": 99.5},
@@ -203,6 +202,21 @@ class TestEventsAPI(APITestCase):
             headers=self.user_headers,
         )
         self.assertEqual([e["event_code"] for e in by_date.json()], ["SRCH-1", "SRCH-2"])
+
+    def test_search_rejects_invalid_price_or_date_range(self) -> None:
+        bad_price = self.client.get(
+            "/api/events/search",
+            params={"min_price": 200, "max_price": 50},
+            headers=self.user_headers,
+        )
+        self.assertEqual(bad_price.status_code, 400)
+
+        bad_date = self.client.get(
+            "/api/events/search",
+            params={"start_date": "not-a-date"},
+            headers=self.user_headers,
+        )
+        self.assertEqual(bad_date.status_code, 400)
 
 
 if __name__ == "__main__":

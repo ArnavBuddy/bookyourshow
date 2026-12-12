@@ -6,7 +6,13 @@ from typing import Any
 from fastapi import HTTPException, status
 
 from app.repositories.event_repo import EventRepository
-from app.schemas.event import EventCreate, EventResponse, EventUpdate, normalize_utc_iso
+from app.schemas.event import (
+    EventCreate,
+    EventResponse,
+    EventSearchFilter,
+    EventUpdate,
+    normalize_utc_iso,
+)
 
 
 class EventService:
@@ -33,44 +39,38 @@ class EventService:
         return EventResponse(**created)
 
     def list_upcoming_events(self, include_past: bool = False) -> list[EventResponse]:
-        if include_past:
-            rows = self.event_repo.list_all()
-        else:
-            rows = self.event_repo.list_upcoming(self._utc_now_iso())
+        rows = (
+            self.event_repo.list_all()
+            if include_past
+            else self.event_repo.list_upcoming(self._utc_now_iso())
+        )
         return [EventResponse(**row) for row in rows]
 
-    def search_events(
-        self,
-        *,
-        name: str | None = None,
-        venue: str | None = None,
-        category: str | None = None,
-        start_date: str | None = None,
-        end_date: str | None = None,
-        min_price: float | None = None,
-        max_price: float | None = None,
-        include_past: bool = False,
-    ) -> list[EventResponse]:
-        normalized_start = self._parse_optional_date(start_date, "start_date")
-        normalized_end = self._parse_optional_date(end_date, "end_date")
+    def search_events(self, filters: EventSearchFilter) -> list[EventResponse]:
+        normalized_start = self._parse_optional_date(filters.start_date, "start_date")
+        normalized_end = self._parse_optional_date(filters.end_date, "end_date")
 
-        if min_price is not None and max_price is not None and min_price > max_price:
+        if (
+            filters.min_price is not None
+            and filters.max_price is not None
+            and filters.min_price > filters.max_price
+        ):
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="min_price cannot be greater than max_price.",
             )
 
-        rows = self.event_repo.search(
-            name=name,
-            venue=venue,
-            category=category,
+        normalized_filters = EventSearchFilter(
+            name=filters.name,
+            venue=filters.venue,
+            category=filters.category,
             start_date=normalized_start,
             end_date=normalized_end,
-            min_price=min_price,
-            max_price=max_price,
-            include_past=include_past,
-            now_iso=self._utc_now_iso(),
+            min_price=filters.min_price,
+            max_price=filters.max_price,
+            include_past=filters.include_past,
         )
+        rows = self.event_repo.search(normalized_filters, now_iso=self._utc_now_iso())
         return [EventResponse(**row) for row in rows]
 
     @staticmethod
@@ -78,7 +78,6 @@ class EventService:
         if not raw:
             return None
         try:
-            # Support plain YYYY-MM-DD dates by expanding end_date to end of day
             cleaned = raw.strip()
             if len(cleaned) == 10:
                 cleaned = (
