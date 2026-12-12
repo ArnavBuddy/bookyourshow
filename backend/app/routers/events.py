@@ -1,4 +1,4 @@
-"""Protected Event API endpoints."""
+"""Protected Event API endpoints including booking and seat additions."""
 
 from typing import Any
 
@@ -6,8 +6,11 @@ from fastapi import APIRouter, Depends, Query, status
 
 from app.database import Database
 from app.dependencies import get_current_user, get_db, require_admin
+from app.repositories.booking_repo import BookingRepository
 from app.repositories.event_repo import EventRepository
+from app.schemas.booking import AddSeatsRequest, BookingCreate, BookingResponse
 from app.schemas.event import EventCreate, EventResponse, EventSearchFilter, EventUpdate
+from app.services.booking_service import BookingService
 from app.services.event_service import EventService
 
 router = APIRouter(prefix="/api/events", tags=["Events"])
@@ -15,6 +18,10 @@ router = APIRouter(prefix="/api/events", tags=["Events"])
 
 def _get_event_service(db: Database = Depends(get_db)) -> EventService:
     return EventService(EventRepository(db))
+
+
+def _get_booking_service(db: Database = Depends(get_db)) -> BookingService:
+    return BookingService(BookingRepository(db), EventRepository(db))
 
 
 @router.post("", response_model=EventResponse, status_code=status.HTTP_201_CREATED)
@@ -83,3 +90,25 @@ def delete_event(
 ) -> dict[str, str]:
     """Delete an event by ID (Admin only)."""
     return service.delete_event(event_id)
+
+
+@router.post("/{event_id}/book", response_model=BookingResponse, status_code=status.HTTP_201_CREATED)
+def book_event_tickets(
+    event_id: int,
+    payload: BookingCreate,
+    current_user: dict[str, Any] = Depends(get_current_user),
+    service: BookingService = Depends(_get_booking_service),
+) -> BookingResponse:
+    """Book one or more tickets for an upcoming event."""
+    return service.book_tickets(event_id=event_id, user_id=current_user["id"], payload=payload)
+
+
+@router.post("/{event_id}/add-seats", response_model=EventResponse, status_code=status.HTTP_200_OK)
+def add_event_seats(
+    event_id: int,
+    payload: AddSeatsRequest,
+    _admin: dict[str, Any] = Depends(require_admin),
+    service: BookingService = Depends(_get_booking_service),
+) -> EventResponse:
+    """Add additional seats to an existing event (Admin only)."""
+    return service.add_seats(event_id=event_id, payload=payload)

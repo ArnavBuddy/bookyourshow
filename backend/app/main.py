@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.config import settings
 from app.database import Database
 from app.routers import auth as auth_router
+from app.routers import bookings as bookings_router
 from app.routers import events as events_router
 
 
@@ -31,6 +32,7 @@ def create_app(db_path: str | None = None) -> FastAPI:
 
     app.include_router(auth_router.router)
     app.include_router(events_router.router)
+    app.include_router(bookings_router.router)
 
     @app.get("/api/health", tags=["Health"])
     def health_check() -> dict[str, str]:
