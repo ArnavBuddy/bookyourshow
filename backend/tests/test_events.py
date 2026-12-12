@@ -15,17 +15,15 @@ class TestEventsAPI(APITestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.admin_headers, _ = self.register_and_get_headers(
+        self.admin_headers, _ = self.create_admin_and_get_headers(
             name="Admin User",
             email="admin@events.com",
             password="AdminPass123!",
-            role="admin",
         )
         self.user_headers, _ = self.register_and_get_headers(
             name="Regular User",
             email="user@events.com",
             password="UserPass123!",
-            role="user",
         )
 
     def _create_sample_event(self, **overrides) -> dict:

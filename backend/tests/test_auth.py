@@ -1,20 +1,22 @@
-"""TDD test suite for user registration, login, and JWT authentication."""
+"""TDD test suite for user registration, login, RBAC hardening, and JWT authentication."""
 
 import unittest
+from unittest.mock import patch
 
+from app.config import settings
 from app.database import Database
 from app.security import create_access_token, decode_access_token
 from tests.base import APITestCase
 
 
 class TestAuthAPI(APITestCase):
-    """Verify registration, login, validation, and JWT security behavior."""
+    """Verify registration, login, validation, RBAC restrictions, and JWT security."""
 
     def test_database_rejects_in_memory_path(self) -> None:
         with self.assertRaises(ValueError):
             Database(":memory:")
 
-    def test_register_user_returns_201_and_jwt_token(self) -> None:
+    def test_register_user_returns_201_and_jwt_token_with_user_role(self) -> None:
         response = self.client.post(
             "/api/auth/register",
             json={
@@ -33,18 +35,45 @@ class TestAuthAPI(APITestCase):
         self.assertNotIn("password", body["user"])
         self.assertNotIn("password_hash", body["user"])
 
-    def test_register_admin_user_assigns_admin_role(self) -> None:
+    def test_public_register_blocks_self_assignment_as_admin(self) -> None:
         response = self.client.post(
             "/api/auth/register",
             json={
-                "name": "Admin One",
-                "email": "admin@example.com",
-                "password": "AdminPassword123!",
+                "name": "Sneaky User",
+                "email": "sneaky@example.com",
+                "password": "Password123!",
                 "role": "admin",
             },
         )
-        self.assertEqual(response.status_code, 201)
-        self.assertEqual(response.json()["user"]["role"], "admin")
+        self.assertEqual(response.status_code, 403)
+        self.assertIn("admin", response.json()["detail"].lower())
+
+    def test_register_admin_with_valid_invite_secret_succeeds_and_wrong_secret_fails(self) -> None:
+        with patch.object(settings, "admin_invite_secret", "super-secret-admin-key"):
+            wrong = self.client.post(
+                "/api/auth/register",
+                json={
+                    "name": "Wrong Key",
+                    "email": "wrongkey@example.com",
+                    "password": "Password123!",
+                    "role": "admin",
+                    "admin_secret": "bad-key",
+                },
+            )
+            self.assertEqual(wrong.status_code, 403)
+
+            valid = self.client.post(
+                "/api/auth/register",
+                json={
+                    "name": "Authorized Admin",
+                    "email": "authadmin@example.com",
+                    "password": "AdminPassword123!",
+                    "role": "admin",
+                    "admin_secret": "super-secret-admin-key",
+                },
+            )
+            self.assertEqual(valid.status_code, 201)
+            self.assertEqual(valid.json()["user"]["role"], "admin")
 
     def test_register_duplicate_email_case_insensitive_returns_409(self) -> None:
         payload = {

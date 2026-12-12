@@ -17,23 +17,20 @@ class TestBookingsAPI(APITestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.admin_headers, self.admin_auth = self.register_and_get_headers(
+        self.admin_headers, self.admin_auth = self.create_admin_and_get_headers(
             name="Admin One",
             email="admin@bookings.com",
             password="AdminPass123!",
-            role="admin",
         )
         self.alice_headers, self.alice_auth = self.register_and_get_headers(
             name="Alice",
             email="alice@bookings.com",
             password="AlicePass123!",
-            role="user",
         )
         self.bob_headers, self.bob_auth = self.register_and_get_headers(
             name="Bob",
             email="bob@bookings.com",
             password="BobPass123!",
-            role="user",
         )
 
     def _create_event(self, **overrides) -> dict:
