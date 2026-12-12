@@ -9,6 +9,9 @@ const CATEGORIES = [
   { value: 'theatre', label: 'Theatre' },
 ];
 
+const INPUT_CLASS =
+  'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-400 dark:focus:border-indigo-400 dark:focus:ring-indigo-900/50';
+
 export default function SearchFilterBar({ filters, onChange, onSearch, onReset }) {
   const handleField = (field) => (e) => {
     onChange({ ...filters, [field]: e.target.value });
@@ -22,17 +25,17 @@ export default function SearchFilterBar({ filters, onChange, onSearch, onReset }
   return (
     <form
       onSubmit={handleSubmit}
-      className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+      className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900"
     >
       <div className="mb-4 flex items-center justify-between">
-        <div className="flex items-center gap-2 text-sm font-semibold text-slate-800">
-          <SlidersHorizontal className="h-4 w-4 text-indigo-600" />
+        <div className="flex items-center gap-2 text-sm font-semibold text-slate-800 dark:text-slate-100">
+          <SlidersHorizontal className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
           Search &amp; Filter Events
         </div>
         <button
           type="button"
           onClick={onReset}
-          className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 transition hover:text-indigo-600"
+          className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 transition hover:text-indigo-600 dark:text-slate-400 dark:hover:text-indigo-400"
         >
           <RotateCcw className="h-3.5 w-3.5" />
           Reset filters
@@ -41,33 +44,39 @@ export default function SearchFilterBar({ filters, onChange, onSearch, onReset }
 
       <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
         <div>
-          <label className="mb-1 block text-xs font-medium text-slate-600">Event Name</label>
+          <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
+            Event Name
+          </label>
           <input
             type="text"
             value={filters.name}
             onChange={handleField('name')}
             placeholder="e.g. Symphony, Summit..."
-            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
+            className={INPUT_CLASS}
           />
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-medium text-slate-600">Venue</label>
+          <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
+            Venue
+          </label>
           <input
             type="text"
             value={filters.venue}
             onChange={handleField('venue')}
             placeholder="e.g. Stadium, Theatre..."
-            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
+            className={INPUT_CLASS}
           />
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-medium text-slate-600">Category</label>
+          <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
+            Category
+          </label>
           <select
             value={filters.category}
             onChange={handleField('category')}
-            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
+            className={INPUT_CLASS}
           >
             {CATEGORIES.map((cat) => (
               <option key={cat.value} value={cat.value}>
@@ -79,7 +88,9 @@ export default function SearchFilterBar({ filters, onChange, onSearch, onReset }
 
         <div className="grid grid-cols-2 gap-2">
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-600">Min Price</label>
+            <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
+              Min Price
+            </label>
             <input
               type="number"
               min="0"
@@ -87,11 +98,13 @@ export default function SearchFilterBar({ filters, onChange, onSearch, onReset }
               value={filters.min_price}
               onChange={handleField('min_price')}
               placeholder="0"
-              className="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
+              className={INPUT_CLASS}
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-600">Max Price</label>
+            <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
+              Max Price
+            </label>
             <input
               type="number"
               min="0"
@@ -99,28 +112,32 @@ export default function SearchFilterBar({ filters, onChange, onSearch, onReset }
               value={filters.max_price}
               onChange={handleField('max_price')}
               placeholder="5000"
-              className="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
+              className={INPUT_CLASS}
             />
           </div>
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-medium text-slate-600">From Date</label>
+          <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
+            From Date
+          </label>
           <input
             type="date"
             value={filters.start_date}
             onChange={handleField('start_date')}
-            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
+            className={INPUT_CLASS}
           />
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-medium text-slate-600">To Date</label>
+          <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
+            To Date
+          </label>
           <input
             type="date"
             value={filters.end_date}
             onChange={handleField('end_date')}
-            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
+            className={INPUT_CLASS}
           />
         </div>
 

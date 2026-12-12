@@ -6,4 +6,26 @@
   body {
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
+
+  .dark {
+    color-scheme: dark;
+  }
+
+  .dark input,
+  .dark select,
+  .dark textarea {
+    background-color: #1e293b;
+    color: #f8fafc;
+    border-color: #334155;
+  }
+
+  .dark input::placeholder,
+  .dark textarea::placeholder {
+    color: #94a3b8;
+  }
+
+  .dark option {
+    background-color: #1e293b;
+    color: #f8fafc;
+  }
 }
