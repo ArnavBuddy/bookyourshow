@@ -53,7 +53,7 @@ event-ticket-booking-system/
 │   │   ├── repositories/      # Parameterized SQLite persistence & atomic transactions
 │   │   ├── services/          # Business-rule enforcement (Auth, Event, Booking, Analytics)
 │   │   └── routers/           # REST API handlers (/api/auth, /api/events, /api/bookings, /api/admin)
-│   ├── tests/                 # 45 TDD unit, integration, concurrency & property-based tests
+│   ├── tests/                 # 47 TDD unit, integration, concurrency & property-based tests
 │   ├── seed.py                # Idempotent demo data seeder (accounts, events, sample bookings)
 │   └── requirements.txt
 ├── frontend/                  # Vite + React 18 + Tailwind CSS 3 SPA (Dark Mode + SSE + QR Pass)
@@ -65,7 +65,7 @@ event-ticket-booking-system/
 │   └── src/pages/             # AuthPage, EventsPage, MyBookingsPage, AdminPage
 ├── docs/screenshots/          # Application screenshots
 ├── prompts/                   # Unedited AI chat history folder
-├── TEST_REPORT.md             # Complete 45/45 test execution report
+├── TEST_REPORT.md             # Complete 47/47 test execution report
 └── README.md
 ```
 
@@ -126,17 +126,22 @@ Interactive OpenAPI/Swagger documentation is available at `http://127.0.0.1:8000
 - **Admin:** `admin@eventbook.com` / `Admin@123`
 - **Attendee:** `user@eventbook.com` / `User@123`
 
-#### Optional: Enable Free-Tier Gemini API for the Event Chatbot
+#### Optional: Enable Multi-Agent Free-Tier AI Router (Gemini + Groq)
 
-The floating **StagePass Assistant** works out of the box with a deterministic local engine grounded on live SQLite data. To enable conversational AI responses using Google's free-tier Gemini API:
+The floating **StagePass Assistant** uses a multi-agent fallback router grounded on live SQLite data:
+- **Simple queries**: Gemini Light (`gemini-2.5-flash-lite`) → Gemini High (`gemini-2.5-flash`) → Groq (`llama-3.3-70b-versatile`) → Local Engine.
+- **Complex queries** (comparisons, group budgets, recommendations): Routes directly to the best free model (`gemini-2.5-flash` ↔ `llama-3.3-70b-versatile`) with automatic rate-limit failover.
 
-1. Generate a free API key at [Google AI Studio](https://aistudio.google.com/apikey).
-2. Create `backend/.env` from `backend/.env.example` (automatically loaded on backend startup) or export the variables before running `uvicorn`:
+1. Generate free API keys at [Google AI Studio](https://aistudio.google.com/apikey) and/or [Groq Console](https://console.groq.com/keys).
+2. Create `backend/.env` from `backend/.env.example` (loaded automatically on startup) and restart `uvicorn`:
 
 ```bash
 GEMINI_API_KEY=your-free-gemini-api-key
-# Automatic free-tier failover order (switches automatically on 429/quota limits):
-GEMINI_MODELS=gemini-2.5-flash,gemini-2.5-flash-lite,gemini-2.0-flash
+GROQ_API_KEY=your-free-groq-api-key
+GEMINI_LIGHT_MODEL=gemini-2.5-flash-lite
+GEMINI_HIGH_MODEL=gemini-2.5-flash
+GROQ_BEST_MODEL=llama-3.3-70b-versatile
+COMPLEX_PRIMARY_PROVIDER=gemini
 ```
 
 All ticket bookings proposed by the chatbot are strictly executed through `POST /api/events/:id/book` after explicit user confirmation. See [prompts/chatbot-system-prompt.md](prompts/chatbot-system-prompt.md) for the exact runtime system prompt.
@@ -164,7 +169,7 @@ python3 -m unittest discover -s tests -v
 pytest --cov=app --cov-report=term-missing
 ```
 
-See [TEST_REPORT.md](TEST_REPORT.md) for the complete 45/45 passing test output.
+See [TEST_REPORT.md](TEST_REPORT.md) for the complete 47/47 passing test output.
 
 ---
 
@@ -193,7 +198,7 @@ See [TEST_REPORT.md](TEST_REPORT.md) for the complete 45/45 passing test output.
 | `GET` | `/api/waitlist/me` | Authenticated | View the logged-in user's waitlist entries and queue positions |
 | `GET` | `/api/notifications/me` | Authenticated | View unread and read seat-availability notifications |
 | `POST` | `/api/notifications/:id/read` | Owner | Mark a notification as read |
-| `POST` | `/api/chat` | Authenticated | AI Event Enquiry & Guided Booking Assistant (3-model Gemini Free Tier auto-failover + local fallback) |
+| `POST` | `/api/chat` | Authenticated | Multi-Agent AI Assistant (Gemini Light → Gemini High → Groq + complex best-model routing + local fallback) |
 | `GET` | `/api/docs` | Public | Interactive Swagger / OpenAPI 3.1 API explorer |
 
 ---

@@ -3,7 +3,7 @@
 **Date:** 2026-12-12  
 **Runner:** `python3 -m unittest discover -s tests -v` (also compatible with `pytest -v`)  
 **Database Mode:** Isolated file-backed SQLite database per test (`tempfile.TemporaryDirectory`)  
-**Overall Result:** **45 / 45 PASSED (100%)**
+**Overall Result:** **47 / 47 PASSED (100%)**
 
 ## Summary by Test Module
 
@@ -15,8 +15,8 @@
 | `tests/test_admin_stats.py` | 3 | 3 | 0 | Admin-only RBAC on `GET /api/admin/stats`, empty-DB zero-division safety, revenue/occupancy/category aggregation, exclusion of cancelled bookings from sales metrics, recent booking feed |
 | `tests/test_enterprise_features.py` | 6 | 6 | 0 | Swagger docs at `/api/docs`, defensive HTTP security headers, Admin Audit Log trail + RBAC, Admin CSV booking export + RBAC, sliding-window rate limiting (429), 8-thread concurrent booking race-condition safety, 40-step randomized property-based seat conservation invariant |
 | `tests/test_waitlist.py` | 4 | 4 | 0 | Auth guards, sold-out-only & upcoming-only waitlist validation, duplicate enrollment (409), FIFO queue positions, leave waitlist, automatic notifications on booking cancellation & admin seat additions, notification ownership & mark-read |
-| `tests/test_chatbot.py` | 7 | 7 | 0 | Auth guard on `/api/chat`, event enquiries & custom natural-language filters (singular category synonyms, price, venue, sold-out), isolated user booking lookups, guided booking proposals without premature seat mutation, automatic `.env` loading, multi-model free-tier Gemini auto-failover with rate-limit cooldown, and local fallback |
-| **Total** | **45** | **45** | **0** | **All core requirements, RBAC, analytics, waitlist, AI chatbot with auto-failover, enterprise security, concurrency, and invariants verified** |
+| `tests/test_chatbot.py` | 9 | 9 | 0 | Auth guard on `/api/chat`, event enquiries & custom natural-language filters, isolated user bookings, guided booking proposals (`route="booking"`), automatic `.env` loading, multi-agent complexity routing (Simple: Gemini Light → Gemini High → Groq; Complex: Best Gemini ↔ Best Groq), Groq-only mode, rate-limit cooldown failover, and local fallback |
+| **Total** | **47** | **47** | **0** | **All core requirements, RBAC, analytics, waitlist, multi-agent Gemini+Groq chatbot, enterprise security, concurrency, and invariants verified** |
 
 ## How to Re-Run Locally
 

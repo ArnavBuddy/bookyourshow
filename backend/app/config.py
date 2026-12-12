@@ -4,7 +4,10 @@ import os
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-DEFAULT_GEMINI_MODELS = "gemini-2.5-flash,gemini-2.5-flash-lite,gemini-2.0-flash"
+DEFAULT_GEMINI_LIGHT_MODEL = "gemini-2.5-flash-lite"
+DEFAULT_GEMINI_HIGH_MODEL = "gemini-2.5-flash"
+DEFAULT_GROQ_BEST_MODEL = "llama-3.3-70b-versatile"
+DEFAULT_GROQ_FAST_MODEL = "llama-3.1-8b-instant"
 
 
 def load_dotenv_file(env_path: Path) -> dict[str, str]:
@@ -38,7 +41,7 @@ _bootstrap_dotenv()
 
 
 class Settings:
-    """Centralized settings for database, authentication, RBAC, rate limiting, Gemini AI, and CORS."""
+    """Centralized settings for database, authentication, RBAC, rate limiting, multi-agent AI, and CORS."""
 
     def __init__(self) -> None:
         self.app_name: str = "Event Ticket Booking System API"
@@ -54,15 +57,34 @@ class Settings:
         self.jwt_exp_minutes: int = int(os.getenv("JWT_EXP_MINUTES", "1440"))
         # Optional secret required to register admin accounts via API; disabled when unset.
         self.admin_invite_secret: str | None = os.getenv("ADMIN_INVITE_SECRET") or None
-        # Free-tier Google Gemini API Key (https://aistudio.google.com/apikey) & auto-failover model list
+
+        # Multi-Agent Free-Tier LLM Router (Gemini Light -> Gemini High -> Groq)
+        # Gemini free key: https://aistudio.google.com/apikey
         self.gemini_api_key: str | None = os.getenv("GEMINI_API_KEY") or None
-        raw_models = os.getenv("GEMINI_MODELS", DEFAULT_GEMINI_MODELS)
-        models = [m.strip() for m in raw_models.split(",") if m.strip()]
-        single_model = (os.getenv("GEMINI_MODEL") or "").strip()
-        if single_model and single_model not in models:
-            models.insert(0, single_model)
-        self.gemini_models: list[str] = models or DEFAULT_GEMINI_MODELS.split(",")
-        self.gemini_model: str = self.gemini_models[0]
+        self.gemini_light_model: str = (
+            os.getenv("GEMINI_LIGHT_MODEL", DEFAULT_GEMINI_LIGHT_MODEL).strip()
+            or DEFAULT_GEMINI_LIGHT_MODEL
+        )
+        self.gemini_high_model: str = (
+            os.getenv("GEMINI_HIGH_MODEL", DEFAULT_GEMINI_HIGH_MODEL).strip()
+            or DEFAULT_GEMINI_HIGH_MODEL
+        )
+        # Groq free key: https://console.groq.com/keys
+        self.groq_api_key: str | None = os.getenv("GROQ_API_KEY") or None
+        self.groq_best_model: str = (
+            os.getenv("GROQ_BEST_MODEL", os.getenv("GROQ_MODEL", DEFAULT_GROQ_BEST_MODEL)).strip()
+            or DEFAULT_GROQ_BEST_MODEL
+        )
+        self.groq_fast_model: str = (
+            os.getenv("GROQ_FAST_MODEL", DEFAULT_GROQ_FAST_MODEL).strip()
+            or DEFAULT_GROQ_FAST_MODEL
+        )
+        # Preferred primary provider for complex queries ("gemini" or "groq")
+        raw_complex_primary = os.getenv("COMPLEX_PRIMARY_PROVIDER", "gemini").strip().lower()
+        self.complex_primary_provider: str = (
+            raw_complex_primary if raw_complex_primary in ("gemini", "groq") else "gemini"
+        )
+
         # Sliding-window rate limiting for login and booking endpoints
         self.rate_limit_enabled: bool = (
             os.getenv("RATE_LIMIT_ENABLED", "true").strip().lower() == "true"

@@ -6,8 +6,12 @@ const INITIAL_MESSAGES = [
   {
     id: 'welcome',
     sender: 'bot',
-    text: 'Hi! I am your StagePass Assistant. Ask me anything about upcoming events, ticket prices, venues, your bookings, or type "Book 2 tickets for <EVENT_CODE>" to reserve seats.',
-    suggested: ['List sport events', 'Events under 2000', 'Show my bookings'],
+    text: 'Hi! I am your StagePass Assistant. Ask me anything about upcoming events, compare options for a group/budget, check your bookings, or type "Book 2 tickets for <EVENT_CODE>" to reserve seats.',
+    suggested: [
+      'List sport events',
+      'Compare best events under 2500 for 3 friends',
+      'Show my bookings',
+    ],
   },
 ];
 
@@ -19,6 +23,8 @@ export default function ChatWidget({ onNotify }) {
   const [confirmingMsgId, setConfirmingMsgId] = useState(null);
   const [chatMode, setChatMode] = useState('local');
   const [activeModel, setActiveModel] = useState('local-engine');
+  const [activeRoute, setActiveRoute] = useState('local');
+  const [fallbackUsed, setFallbackUsed] = useState(false);
   const endRef = useRef(null);
 
   useEffect(() => {
@@ -40,6 +46,8 @@ export default function ChatWidget({ onNotify }) {
       const res = await api.sendChatMessage(trimmed);
       setChatMode(res.mode || 'local');
       setActiveModel(res.model_used || 'local-engine');
+      setActiveRoute(res.route || 'local');
+      setFallbackUsed(Boolean(res.fallback_used));
       setMessages((prev) => [
         ...prev,
         {
@@ -97,20 +105,28 @@ export default function ChatWidget({ onNotify }) {
     }
   };
 
+  const renderSubtitle = () => {
+    if (chatMode === 'gemini' || chatMode === 'groq') {
+      const providerLabel = chatMode === 'gemini' ? 'Gemini' : 'Groq';
+      const routeTag = activeRoute === 'complex' ? ' · Best Model' : '';
+      const failoverTag = fallbackUsed ? ' · Failover' : '';
+      return `${providerLabel} · ${activeModel}${routeTag}${failoverTag}`;
+    }
+    return 'Live Event & Booking Assistant';
+  };
+
   return (
     <div className="fixed bottom-5 right-5 z-40">
       {open ? (
         <div className="flex h-[520px] w-[360px] max-w-[calc(100vw-2.5rem)] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900">
           {/* Header */}
           <div className="flex items-center justify-between bg-indigo-600 px-4 py-3 text-white">
-            <div className="flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-indigo-200" />
-              <div>
+            <div className="flex items-center gap-2 min-w-0">
+              <Sparkles className="h-4 w-4 shrink-0 text-indigo-200" />
+              <div className="min-w-0">
                 <p className="text-sm font-bold leading-tight">StagePass Assistant</p>
-                <p className="text-[10px] text-indigo-200">
-                  {chatMode === 'gemini'
-                    ? `Auto AI · ${activeModel}`
-                    : 'Live Event & Booking Assistant'}
+                <p className="truncate text-[10px] text-indigo-200" title={renderSubtitle()}>
+                  {renderSubtitle()}
                 </p>
               </div>
             </div>
