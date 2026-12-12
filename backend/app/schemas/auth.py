@@ -1,7 +1,7 @@
 """Authentication request and response schemas."""
 
 import re
-from typing import Literal
+from typing import Literal, Optional
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -15,6 +15,7 @@ class RegisterRequest(BaseModel):
     email: str = Field(..., max_length=255)
     password: str = Field(..., min_length=6, max_length=128)
     role: Literal["user", "admin"] = "user"
+    admin_secret: Optional[str] = None
 
     @field_validator("name")
     @classmethod

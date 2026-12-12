@@ -7,7 +7,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 
 class Settings:
-    """Centralized settings for database, authentication, and CORS."""
+    """Centralized settings for database, authentication, RBAC, and CORS."""
 
     def __init__(self) -> None:
         self.app_name: str = "Event Ticket Booking System API"
@@ -21,6 +21,8 @@ class Settings:
         )
         self.jwt_algorithm: str = "HS256"
         self.jwt_exp_minutes: int = int(os.getenv("JWT_EXP_MINUTES", "1440"))
+        # Optional secret required to register admin accounts via API; disabled when unset.
+        self.admin_invite_secret: str | None = os.getenv("ADMIN_INVITE_SECRET") or None
         self.cors_origins: list[str] = [
             origin.strip()
             for origin in os.getenv(

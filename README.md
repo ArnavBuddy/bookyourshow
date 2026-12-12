@@ -39,7 +39,7 @@ event-ticket-booking-system/
 │   │   ├── repositories/      # Parameterized SQLite persistence & atomic transactions
 │   │   ├── services/          # Business-rule enforcement (Auth, Event, Booking)
 │   │   └── routers/           # REST API route handlers (/api/auth, /api/events, /api/bookings)
-│   ├── tests/                 # 24 TDD unit & API integration tests (file-backed SQLite)
+│   ├── tests/                 # 25 TDD unit & API integration tests (file-backed SQLite)
 │   ├── seed.py                # Idempotent demo data seeder
 │   └── requirements.txt
 ├── frontend/                  # Vite + React 18 + Tailwind CSS 3 SPA
@@ -122,7 +122,7 @@ python3 -m unittest discover -s tests -v
 pytest --cov=app --cov-report=term-missing
 ```
 
-See [TEST_REPORT.md](TEST_REPORT.md) for the complete 24/24 passing test output.
+See [TEST_REPORT.md](TEST_REPORT.md) for the complete 25/25 passing test output.
 
 ---
 
@@ -130,7 +130,7 @@ See [TEST_REPORT.md](TEST_REPORT.md) for the complete 24/24 passing test output.
 
 | Method | Endpoint | Access | Description |
 | :--- | :--- | :--- | :--- |
-| `POST` | `/api/auth/register` | Public | Register a new `user` or `admin` account and receive a JWT |
+| `POST` | `/api/auth/register` | Public | Register a standard `user` account (admin creation restricted to `seed.py` or `ADMIN_INVITE_SECRET`) |
 | `POST` | `/api/auth/login` | Public | Authenticate credentials and receive a JWT |
 | `GET` | `/api/auth/me` | Authenticated | Return the currently authenticated user's profile |
 | `POST` | `/api/events` | Admin only | Create a new event (enforces unique `event_code`) |
