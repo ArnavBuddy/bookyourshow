@@ -7,7 +7,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 
 class Settings:
-    """Centralized settings for database, authentication, RBAC, rate limiting, and CORS."""
+    """Centralized settings for database, authentication, RBAC, rate limiting, Gemini AI, and CORS."""
 
     def __init__(self) -> None:
         self.app_name: str = "Event Ticket Booking System API"
@@ -23,6 +23,9 @@ class Settings:
         self.jwt_exp_minutes: int = int(os.getenv("JWT_EXP_MINUTES", "1440"))
         # Optional secret required to register admin accounts via API; disabled when unset.
         self.admin_invite_secret: str | None = os.getenv("ADMIN_INVITE_SECRET") or None
+        # Optional free-tier Google Gemini API key (https://aistudio.google.com/apikey)
+        self.gemini_api_key: str | None = os.getenv("GEMINI_API_KEY") or None
+        self.gemini_model: str = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
         # Sliding-window rate limiting for login and booking endpoints
         self.rate_limit_enabled: bool = (
             os.getenv("RATE_LIMIT_ENABLED", "true").strip().lower() == "true"

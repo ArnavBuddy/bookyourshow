@@ -1,0 +1,34 @@
+"""Chatbot request and response Pydantic schemas."""
+
+from typing import Literal
+
+from pydantic import BaseModel, Field
+
+
+class ChatRequest(BaseModel):
+    """User message submitted to the StagePass assistant."""
+
+    message: str = Field(..., min_length=1, max_length=1000)
+
+
+class BookingProposal(BaseModel):
+    """Structured booking confirmation payload returned before calling POST /api/events/:id/book."""
+
+    event_id: int
+    event_code: str
+    event_name: str
+    venue: str
+    date_time: str
+    tickets: int
+    unit_price: float
+    total_price: float
+    seats_available: int
+
+
+class ChatResponse(BaseModel):
+    """Assistant reply with optional guided booking proposal and execution mode."""
+
+    reply: str
+    mode: Literal["gemini", "local"]
+    booking_proposal: BookingProposal | None = None
+    suggested_prompts: list[str] = Field(default_factory=list)
