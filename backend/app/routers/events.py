@@ -1,4 +1,4 @@
-"""Protected Event API endpoints including booking, seat additions, audit logging, and live SSE stream."""
+"""Protected Event API endpoints including booking, seat additions, audit logging, waitlist notifications, and live SSE stream."""
 
 import asyncio
 from typing import Any, AsyncIterator
@@ -12,10 +12,12 @@ from app.realtime import broadcaster
 from app.repositories.audit_repo import AuditLogRepository
 from app.repositories.booking_repo import BookingRepository
 from app.repositories.event_repo import EventRepository
+from app.repositories.waitlist_repo import WaitlistRepository
 from app.schemas.booking import AddSeatsRequest, BookingCreate, BookingResponse
 from app.schemas.event import EventCreate, EventResponse, EventSearchFilter, EventUpdate
 from app.services.booking_service import BookingService
 from app.services.event_service import EventService
+from app.services.waitlist_service import WaitlistService
 
 router = APIRouter(prefix="/api/events", tags=["Events"])
 
@@ -181,7 +183,7 @@ def add_event_seats(
     db: Database = Depends(get_db),
     service: BookingService = Depends(_get_booking_service),
 ) -> EventResponse:
-    """Add additional seats to an existing event (Admin only)."""
+    """Add additional seats to an existing event (Admin only) and auto-notify waitlisted users."""
     updated = service.add_seats(event_id=event_id, payload=payload)
     AuditLogRepository(db).record(
         actor=admin,
@@ -190,9 +192,16 @@ def add_event_seats(
         target_id=updated.id,
         details=f"Added {payload.seats} seats to {updated.event_code} (now {updated.seats_available} available)",
     )
+    notified_users = WaitlistService(
+        WaitlistRepository(db), EventRepository(db)
+    ).notify_waitlist_for_event(
+        event_id=updated.id,
+        seats_available=updated.seats_available,
+        reason="seats_added",
+    )
     broadcaster.publish(
         event_id=updated.id,
         seats_available=updated.seats_available,
-        action="seats_added",
+        action="waitlist_notified" if notified_users else "seats_added",
     )
     return updated

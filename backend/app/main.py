@@ -10,17 +10,18 @@ from app.routers import admin as admin_router
 from app.routers import auth as auth_router
 from app.routers import bookings as bookings_router
 from app.routers import events as events_router
+from app.routers import waitlist as waitlist_router
 
 
 def create_app(db_path: str | None = None) -> FastAPI:
     """Create and configure a FastAPI application instance backed by SQLite."""
     app = FastAPI(
         title=settings.app_name,
-        version="1.1.0",
+        version="1.2.0",
         docs_url="/api/docs",
         redoc_url="/api/redoc",
         openapi_url="/api/openapi.json",
-        description="RESTful API for Event Ticket Booking System with JWT auth, RBAC, real-time SSE, analytics, and audit logs.",
+        description="RESTful API for Event Ticket Booking System with JWT auth, RBAC, real-time SSE, waitlist auto-notifications, analytics, and audit logs.",
     )
 
     app.add_middleware(SecurityAndRateLimitMiddleware)
@@ -39,6 +40,7 @@ def create_app(db_path: str | None = None) -> FastAPI:
     app.include_router(auth_router.router)
     app.include_router(events_router.router)
     app.include_router(bookings_router.router)
+    app.include_router(waitlist_router.router)
     app.include_router(admin_router.router)
 
     @app.get("/api/health", tags=["Health"])

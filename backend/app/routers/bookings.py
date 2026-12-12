@@ -9,8 +9,10 @@ from app.dependencies import get_current_user, get_db
 from app.realtime import broadcaster
 from app.repositories.booking_repo import BookingRepository
 from app.repositories.event_repo import EventRepository
+from app.repositories.waitlist_repo import WaitlistRepository
 from app.schemas.booking import BookingResponse
 from app.services.booking_service import BookingService
+from app.services.waitlist_service import WaitlistService
 
 router = APIRouter(prefix="/api/bookings", tags=["Bookings"])
 
@@ -35,13 +37,20 @@ def cancel_booking(
     db: Database = Depends(get_db),
     service: BookingService = Depends(_get_booking_service),
 ) -> BookingResponse:
-    """Cancel a confirmed booking before the event starts (booking owner only)."""
+    """Cancel a confirmed booking before the event starts (booking owner only) and auto-notify waitlisted users."""
     cancelled = service.cancel_booking(booking_id=booking_id, current_user_id=current_user["id"])
-    updated_event = EventRepository(db).find_by_id(cancelled.event_id)
+    event_repo = EventRepository(db)
+    updated_event = event_repo.find_by_id(cancelled.event_id)
     if updated_event is not None:
+        seats_now = int(updated_event["seats_available"])
+        notified_users = WaitlistService(WaitlistRepository(db), event_repo).notify_waitlist_for_event(
+            event_id=cancelled.event_id,
+            seats_available=seats_now,
+            reason="cancellation",
+        )
         broadcaster.publish(
             event_id=cancelled.event_id,
-            seats_available=int(updated_event["seats_available"]),
-            action="cancelled",
+            seats_available=seats_now,
+            action="waitlist_notified" if notified_users else "cancelled",
         )
     return cancelled
