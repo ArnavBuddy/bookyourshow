@@ -1,0 +1,37 @@
+"""FastAPI application factory."""
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.config import settings
+from app.database import Database
+
+
+def create_app(db_path: str | None = None) -> FastAPI:
+    """Create and configure a FastAPI application instance backed by SQLite."""
+    app = FastAPI(
+        title=settings.app_name,
+        version="1.0.0",
+        description="RESTful API for Event Ticket Booking System with JWT auth and role-based access control.",
+    )
+
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origins,
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+
+    database = Database(db_path or settings.database_path)
+    database.initialize()
+    app.state.db = database
+
+    @app.get("/api/health", tags=["Health"])
+    def health_check() -> dict[str, str]:
+        return {"status": "ok"}
+
+    return app
+
+
+app = create_app()
