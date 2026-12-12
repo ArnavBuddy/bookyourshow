@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { CalendarX2 } from 'lucide-react';
+import { CalendarX2, Radio } from 'lucide-react';
 import { api } from '../api/client';
 import BookingModal from '../components/BookingModal';
 import EventCard from '../components/EventCard';
@@ -21,6 +21,7 @@ export default function EventsPage({ onNotify }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [selectedEvent, setSelectedEvent] = useState(null);
+  const [liveConnected, setLiveConnected] = useState(false);
 
   const loadEvents = useCallback(async (activeFilters = EMPTY_FILTERS) => {
     setLoading(true);
@@ -42,6 +43,40 @@ export default function EventsPage({ onNotify }) {
     loadEvents();
   }, [loadEvents]);
 
+  // Real-time seat availability subscription via Server-Sent Events (SSE)
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.EventSource) {
+      return undefined;
+    }
+    const source = new EventSource(api.getEventsStreamUrl());
+
+    const handleConnected = () => setLiveConnected(true);
+    const handleSeatUpdate = (evt) => {
+      try {
+        const update = JSON.parse(evt.data);
+        setEvents((prev) =>
+          prev.map((ev) =>
+            ev.id === update.event_id
+              ? { ...ev, seats_available: update.seats_available }
+              : ev
+          )
+        );
+      } catch {
+        // Ignore malformed payloads
+      }
+    };
+
+    source.addEventListener('connected', handleConnected);
+    source.addEventListener('seat_update', handleSeatUpdate);
+    source.onerror = () => setLiveConnected(false);
+
+    return () => {
+      source.removeEventListener('connected', handleConnected);
+      source.removeEventListener('seat_update', handleSeatUpdate);
+      source.close();
+    };
+  }, []);
+
   const handleReset = () => {
     setFilters(EMPTY_FILTERS);
     loadEvents(EMPTY_FILTERS);
@@ -61,16 +96,24 @@ export default function EventsPage({ onNotify }) {
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
         <div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">
+          <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">
             Upcoming Events
           </h1>
-          <p className="mt-1 text-sm text-slate-500">
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
             Explore live concerts, conferences, sports, and theatre shows ready to book.
           </p>
         </div>
-        <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-          {events.length} event{events.length === 1 ? '' : 's'} shown
-        </span>
+        <div className="flex items-center gap-3">
+          {liveConnected && (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+              <Radio className="h-3 w-3 animate-pulse" />
+              Live Seats
+            </span>
+          )}
+          <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+            {events.length} event{events.length === 1 ? '' : 's'} shown
+          </span>
+        </div>
       </div>
 
       <SearchFilterBar
@@ -91,15 +134,17 @@ export default function EventsPage({ onNotify }) {
           {[1, 2, 3].map((i) => (
             <div
               key={i}
-              className="h-64 animate-pulse rounded-2xl border border-slate-200 bg-white p-5"
+              className="h-64 animate-pulse rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900"
             />
           ))}
         </div>
       ) : events.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-16 text-center">
-          <CalendarX2 className="h-10 w-10 text-slate-300" />
-          <h3 className="mt-3 text-base font-semibold text-slate-800">No matching events found</h3>
-          <p className="mt-1 text-sm text-slate-500">
+        <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-16 text-center dark:border-slate-700 dark:bg-slate-900">
+          <CalendarX2 className="h-10 w-10 text-slate-300 dark:text-slate-600" />
+          <h3 className="mt-3 text-base font-semibold text-slate-800 dark:text-slate-200">
+            No matching events found
+          </h3>
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
             Try adjusting or resetting your search filters.
           </p>
         </div>

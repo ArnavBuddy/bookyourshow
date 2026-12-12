@@ -53,6 +53,7 @@ export const api = {
     const qs = query.toString();
     return request(`/api/events/search${qs ? `?${qs}` : ''}`);
   },
+  getEventsStreamUrl: () => `${API_BASE}/api/events/stream`,
   createEvent: (payload) =>
     request('/api/events', { method: 'POST', body: JSON.stringify(payload) }),
   updateEvent: (eventId, payload) =>
@@ -75,6 +76,25 @@ export const api = {
   cancelBooking: (bookingId) =>
     request(`/api/bookings/${bookingId}/cancel`, { method: 'POST' }),
 
-  // Admin Analytics
+  // Admin Analytics, Audit Logs & Export
   getAdminStats: () => request('/api/admin/stats'),
+  getAuditLogs: (limit = 30) => request(`/api/admin/audit-logs?limit=${limit}`),
+  downloadBookingsCsv: async () => {
+    const token = getAuthToken();
+    const response = await fetch(`${API_BASE}/api/admin/export/bookings.csv`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    if (!response.ok) {
+      throw new Error(`Failed to export CSV (${response.status})`);
+    }
+    const blob = await response.blob();
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'stagepass-bookings.csv';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.URL.revokeObjectURL(url);
+  },
 };
