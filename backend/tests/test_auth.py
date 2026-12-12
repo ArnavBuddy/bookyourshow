@@ -3,6 +3,7 @@
 import unittest
 
 from app.database import Database
+from app.security import create_access_token, decode_access_token
 from tests.base import APITestCase
 
 
@@ -131,6 +132,21 @@ class TestAuthAPI(APITestCase):
         valid = self.client.get("/api/auth/me", headers=headers)
         self.assertEqual(valid.status_code, 200)
         self.assertEqual(valid.json()["email"], "verified@example.com")
+
+    def test_expired_and_tampered_jwt_tokens_are_rejected(self) -> None:
+        expired = create_access_token(
+            subject=1,
+            email="expired@example.com",
+            role="user",
+            expires_minutes=-5,
+        )
+        with self.assertRaises(ValueError):
+            decode_access_token(expired)
+
+        valid = create_access_token(subject=1, email="ok@example.com", role="user")
+        tampered = valid[:-2] + ("AA" if not valid.endswith("AA") else "BB")
+        with self.assertRaises(ValueError):
+            decode_access_token(tampered)
 
 
 if __name__ == "__main__":
