@@ -26,9 +26,10 @@ class BookingProposal(BaseModel):
 
 
 class ChatResponse(BaseModel):
-    """Assistant reply with optional guided booking proposal and execution mode."""
+    """Assistant reply with active model identifier, optional booking proposal, and suggestions."""
 
     reply: str
     mode: Literal["gemini", "local"]
+    model_used: str = "local-engine"
     booking_proposal: BookingProposal | None = None
     suggested_prompts: list[str] = Field(default_factory=list)

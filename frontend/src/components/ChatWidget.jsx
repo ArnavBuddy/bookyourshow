@@ -6,8 +6,8 @@ const INITIAL_MESSAGES = [
   {
     id: 'welcome',
     sender: 'bot',
-    text: 'Hi! I am your StagePass Assistant. Ask me about upcoming events, ticket prices, your bookings, or type "Book 2 tickets for <EVENT_CODE>" to reserve seats.',
-    suggested: ['Show upcoming events', 'What concerts are available?', 'Show my bookings'],
+    text: 'Hi! I am your StagePass Assistant. Ask me anything about upcoming events, ticket prices, venues, your bookings, or type "Book 2 tickets for <EVENT_CODE>" to reserve seats.',
+    suggested: ['List sport events', 'Events under 2000', 'Show my bookings'],
   },
 ];
 
@@ -18,6 +18,7 @@ export default function ChatWidget({ onNotify }) {
   const [sending, setSending] = useState(false);
   const [confirmingMsgId, setConfirmingMsgId] = useState(null);
   const [chatMode, setChatMode] = useState('local');
+  const [activeModel, setActiveModel] = useState('local-engine');
   const endRef = useRef(null);
 
   useEffect(() => {
@@ -38,6 +39,7 @@ export default function ChatWidget({ onNotify }) {
     try {
       const res = await api.sendChatMessage(trimmed);
       setChatMode(res.mode || 'local');
+      setActiveModel(res.model_used || 'local-engine');
       setMessages((prev) => [
         ...prev,
         {
@@ -106,7 +108,9 @@ export default function ChatWidget({ onNotify }) {
               <div>
                 <p className="text-sm font-bold leading-tight">StagePass Assistant</p>
                 <p className="text-[10px] text-indigo-200">
-                  {chatMode === 'gemini' ? 'Powered by Gemini AI (Free Tier)' : 'Live Event & Booking Assistant'}
+                  {chatMode === 'gemini'
+                    ? `Auto AI · ${activeModel}`
+                    : 'Live Event & Booking Assistant'}
                 </p>
               </div>
             </div>

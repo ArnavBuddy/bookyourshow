@@ -53,7 +53,7 @@ event-ticket-booking-system/
 │   │   ├── repositories/      # Parameterized SQLite persistence & atomic transactions
 │   │   ├── services/          # Business-rule enforcement (Auth, Event, Booking, Analytics)
 │   │   └── routers/           # REST API handlers (/api/auth, /api/events, /api/bookings, /api/admin)
-│   ├── tests/                 # 43 TDD unit, integration, concurrency & property-based tests
+│   ├── tests/                 # 45 TDD unit, integration, concurrency & property-based tests
 │   ├── seed.py                # Idempotent demo data seeder (accounts, events, sample bookings)
 │   └── requirements.txt
 ├── frontend/                  # Vite + React 18 + Tailwind CSS 3 SPA (Dark Mode + SSE + QR Pass)
@@ -65,7 +65,7 @@ event-ticket-booking-system/
 │   └── src/pages/             # AuthPage, EventsPage, MyBookingsPage, AdminPage
 ├── docs/screenshots/          # Application screenshots
 ├── prompts/                   # Unedited AI chat history folder
-├── TEST_REPORT.md             # Complete 43/43 test execution report
+├── TEST_REPORT.md             # Complete 45/45 test execution report
 └── README.md
 ```
 
@@ -126,17 +126,17 @@ Interactive OpenAPI/Swagger documentation is available at `http://127.0.0.1:8000
 - **Admin:** `admin@eventbook.com` / `Admin@123`
 - **Attendee:** `user@eventbook.com` / `User@123`
 
-#
 #### Optional: Enable Free-Tier Gemini API for the Event Chatbot
 
 The floating **StagePass Assistant** works out of the box with a deterministic local engine grounded on live SQLite data. To enable conversational AI responses using Google's free-tier Gemini API:
 
 1. Generate a free API key at [Google AI Studio](https://aistudio.google.com/apikey).
-2. Export it before starting the backend (or add it to `backend/.env` based on `backend/.env.example`):
+2. Create `backend/.env` from `backend/.env.example` (automatically loaded on backend startup) or export the variables before running `uvicorn`:
 
 ```bash
-export GEMINI_API_KEY="your-free-gemini-api-key"
-export GEMINI_MODEL="gemini-2.5-flash"
+GEMINI_API_KEY=your-free-gemini-api-key
+# Automatic free-tier failover order (switches automatically on 429/quota limits):
+GEMINI_MODELS=gemini-2.5-flash,gemini-2.5-flash-lite,gemini-2.0-flash
 ```
 
 All ticket bookings proposed by the chatbot are strictly executed through `POST /api/events/:id/book` after explicit user confirmation. See [prompts/chatbot-system-prompt.md](prompts/chatbot-system-prompt.md) for the exact runtime system prompt.
@@ -164,7 +164,7 @@ python3 -m unittest discover -s tests -v
 pytest --cov=app --cov-report=term-missing
 ```
 
-See [TEST_REPORT.md](TEST_REPORT.md) for the complete 43/43 passing test output.
+See [TEST_REPORT.md](TEST_REPORT.md) for the complete 45/45 passing test output.
 
 ---
 
@@ -193,7 +193,7 @@ See [TEST_REPORT.md](TEST_REPORT.md) for the complete 43/43 passing test output.
 | `GET` | `/api/waitlist/me` | Authenticated | View the logged-in user's waitlist entries and queue positions |
 | `GET` | `/api/notifications/me` | Authenticated | View unread and read seat-availability notifications |
 | `POST` | `/api/notifications/:id/read` | Owner | Mark a notification as read |
-| `POST` | `/api/chat` | Authenticated | AI Event Enquiry & Guided Booking Assistant (Gemini Free Tier + local fallback) |
+| `POST` | `/api/chat` | Authenticated | AI Event Enquiry & Guided Booking Assistant (3-model Gemini Free Tier auto-failover + local fallback) |
 | `GET` | `/api/docs` | Public | Interactive Swagger / OpenAPI 3.1 API explorer |
 
 ---
