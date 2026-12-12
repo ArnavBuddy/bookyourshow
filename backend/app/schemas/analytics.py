@@ -1,4 +1,4 @@
-"""Admin analytics response schemas for dashboard charts and KPIs."""
+"""Admin analytics and audit log response schemas."""
 
 from typing import Literal
 
@@ -62,3 +62,17 @@ class AdminStatsResponse(BaseModel):
     revenue_by_event: list[EventRevenueStat]
     category_breakdown: list[CategoryStat]
     recent_bookings: list[RecentBookingStat]
+
+
+class AuditLogResponse(BaseModel):
+    """Timestamped administrative activity entry."""
+
+    id: int
+    actor_id: int
+    actor_name: str
+    actor_email: str
+    action: str
+    target_type: str
+    target_id: int
+    details: str
+    created_at: str

@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, status
 
 from app.database import Database
 from app.dependencies import get_current_user, get_db
+from app.realtime import broadcaster
 from app.repositories.booking_repo import BookingRepository
 from app.repositories.event_repo import EventRepository
 from app.schemas.booking import BookingResponse
@@ -31,7 +32,16 @@ def get_my_bookings(
 def cancel_booking(
     booking_id: int,
     current_user: dict[str, Any] = Depends(get_current_user),
+    db: Database = Depends(get_db),
     service: BookingService = Depends(_get_booking_service),
 ) -> BookingResponse:
     """Cancel a confirmed booking before the event starts (booking owner only)."""
-    return service.cancel_booking(booking_id=booking_id, current_user_id=current_user["id"])
+    cancelled = service.cancel_booking(booking_id=booking_id, current_user_id=current_user["id"])
+    updated_event = EventRepository(db).find_by_id(cancelled.event_id)
+    if updated_event is not None:
+        broadcaster.publish(
+            event_id=cancelled.event_id,
+            seats_available=int(updated_event["seats_available"]),
+            action="cancelled",
+        )
+    return cancelled

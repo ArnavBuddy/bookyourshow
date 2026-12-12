@@ -7,7 +7,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 
 class Settings:
-    """Centralized settings for database, authentication, RBAC, and CORS."""
+    """Centralized settings for database, authentication, RBAC, rate limiting, and CORS."""
 
     def __init__(self) -> None:
         self.app_name: str = "Event Ticket Booking System API"
@@ -23,6 +23,12 @@ class Settings:
         self.jwt_exp_minutes: int = int(os.getenv("JWT_EXP_MINUTES", "1440"))
         # Optional secret required to register admin accounts via API; disabled when unset.
         self.admin_invite_secret: str | None = os.getenv("ADMIN_INVITE_SECRET") or None
+        # Sliding-window rate limiting for login and booking endpoints
+        self.rate_limit_enabled: bool = (
+            os.getenv("RATE_LIMIT_ENABLED", "true").strip().lower() == "true"
+        )
+        self.rate_limit_window_seconds: int = int(os.getenv("RATE_LIMIT_WINDOW_SECONDS", "60"))
+        self.rate_limit_max_requests: int = int(os.getenv("RATE_LIMIT_MAX_REQUESTS", "60"))
         self.cors_origins: list[str] = [
             origin.strip()
             for origin in os.getenv(

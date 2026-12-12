@@ -1,11 +1,15 @@
-"""Protected Event API endpoints including booking and seat additions."""
+"""Protected Event API endpoints including booking, seat additions, audit logging, and live SSE stream."""
 
-from typing import Any
+import asyncio
+from typing import Any, AsyncIterator
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, Query, Request, status
+from fastapi.responses import StreamingResponse
 
 from app.database import Database
 from app.dependencies import get_current_user, get_db, require_admin
+from app.realtime import broadcaster
+from app.repositories.audit_repo import AuditLogRepository
 from app.repositories.booking_repo import BookingRepository
 from app.repositories.event_repo import EventRepository
 from app.schemas.booking import AddSeatsRequest, BookingCreate, BookingResponse
@@ -24,14 +28,53 @@ def _get_booking_service(db: Database = Depends(get_db)) -> BookingService:
     return BookingService(BookingRepository(db), EventRepository(db))
 
 
+@router.get("/stream", status_code=status.HTTP_200_OK)
+async def stream_seat_updates(request: Request) -> StreamingResponse:
+    """Server-Sent Events (SSE) stream pushing real-time seat availability changes."""
+    queue = broadcaster.subscribe()
+
+    async def event_generator() -> AsyncIterator[str]:
+        try:
+            yield "event: connected\ndata: {\"status\": \"live\"}\n\n"
+            while True:
+                if await request.is_disconnected():
+                    break
+                try:
+                    payload = await asyncio.wait_for(queue.get(), timeout=25.0)
+                    yield f"event: seat_update\ndata: {payload}\n\n"
+                except asyncio.TimeoutError:
+                    yield ": keep-alive\n\n"
+        finally:
+            broadcaster.unsubscribe(queue)
+
+    return StreamingResponse(
+        event_generator(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        },
+    )
+
+
 @router.post("", response_model=EventResponse, status_code=status.HTTP_201_CREATED)
 def create_event(
     payload: EventCreate,
-    _admin: dict[str, Any] = Depends(require_admin),
+    admin: dict[str, Any] = Depends(require_admin),
+    db: Database = Depends(get_db),
     service: EventService = Depends(_get_event_service),
 ) -> EventResponse:
     """Create a new event (Admin only)."""
-    return service.create_event(payload)
+    created = service.create_event(payload)
+    AuditLogRepository(db).record(
+        actor=admin,
+        action="EVENT_CREATED",
+        target_type="event",
+        target_id=created.id,
+        details=f"Created {created.event_code} ({created.name}) with {created.seats_available} seats",
+    )
+    return created
 
 
 @router.get("", response_model=list[EventResponse], status_code=status.HTTP_200_OK)
@@ -75,21 +118,39 @@ def search_events(
 def update_event(
     event_id: int,
     payload: EventUpdate,
-    _admin: dict[str, Any] = Depends(require_admin),
+    admin: dict[str, Any] = Depends(require_admin),
+    db: Database = Depends(get_db),
     service: EventService = Depends(_get_event_service),
 ) -> EventResponse:
     """Update an existing event's details (Admin only)."""
-    return service.update_event(event_id, payload)
+    updated = service.update_event(event_id, payload)
+    AuditLogRepository(db).record(
+        actor=admin,
+        action="EVENT_UPDATED",
+        target_type="event",
+        target_id=updated.id,
+        details=f"Updated {updated.event_code} ({updated.name})",
+    )
+    return updated
 
 
 @router.delete("/{event_id}", status_code=status.HTTP_200_OK)
 def delete_event(
     event_id: int,
-    _admin: dict[str, Any] = Depends(require_admin),
+    admin: dict[str, Any] = Depends(require_admin),
+    db: Database = Depends(get_db),
     service: EventService = Depends(_get_event_service),
 ) -> dict[str, str]:
     """Delete an event by ID (Admin only)."""
-    return service.delete_event(event_id)
+    result = service.delete_event(event_id)
+    AuditLogRepository(db).record(
+        actor=admin,
+        action="EVENT_DELETED",
+        target_type="event",
+        target_id=event_id,
+        details=f"Deleted event #{event_id}",
+    )
+    return result
 
 
 @router.post("/{event_id}/book", response_model=BookingResponse, status_code=status.HTTP_201_CREATED)
@@ -97,18 +158,41 @@ def book_event_tickets(
     event_id: int,
     payload: BookingCreate,
     current_user: dict[str, Any] = Depends(get_current_user),
+    db: Database = Depends(get_db),
     service: BookingService = Depends(_get_booking_service),
 ) -> BookingResponse:
     """Book one or more tickets for an upcoming event."""
-    return service.book_tickets(event_id=event_id, user_id=current_user["id"], payload=payload)
+    booking = service.book_tickets(event_id=event_id, user_id=current_user["id"], payload=payload)
+    updated_event = EventRepository(db).find_by_id(event_id)
+    if updated_event is not None:
+        broadcaster.publish(
+            event_id=event_id,
+            seats_available=int(updated_event["seats_available"]),
+            action="booked",
+        )
+    return booking
 
 
 @router.post("/{event_id}/add-seats", response_model=EventResponse, status_code=status.HTTP_200_OK)
 def add_event_seats(
     event_id: int,
     payload: AddSeatsRequest,
-    _admin: dict[str, Any] = Depends(require_admin),
+    admin: dict[str, Any] = Depends(require_admin),
+    db: Database = Depends(get_db),
     service: BookingService = Depends(_get_booking_service),
 ) -> EventResponse:
     """Add additional seats to an existing event (Admin only)."""
-    return service.add_seats(event_id=event_id, payload=payload)
+    updated = service.add_seats(event_id=event_id, payload=payload)
+    AuditLogRepository(db).record(
+        actor=admin,
+        action="SEATS_ADDED",
+        target_type="event",
+        target_id=updated.id,
+        details=f"Added {payload.seats} seats to {updated.event_code} (now {updated.seats_available} available)",
+    )
+    broadcaster.publish(
+        event_id=updated.id,
+        seats_available=updated.seats_available,
+        action="seats_added",
+    )
+    return updated

@@ -5,6 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
 from app.database import Database
+from app.middleware import SecurityAndRateLimitMiddleware
 from app.routers import admin as admin_router
 from app.routers import auth as auth_router
 from app.routers import bookings as bookings_router
@@ -15,10 +16,14 @@ def create_app(db_path: str | None = None) -> FastAPI:
     """Create and configure a FastAPI application instance backed by SQLite."""
     app = FastAPI(
         title=settings.app_name,
-        version="1.0.0",
-        description="RESTful API for Event Ticket Booking System with JWT auth and role-based access control.",
+        version="1.1.0",
+        docs_url="/api/docs",
+        redoc_url="/api/redoc",
+        openapi_url="/api/openapi.json",
+        description="RESTful API for Event Ticket Booking System with JWT auth, RBAC, real-time SSE, analytics, and audit logs.",
     )
 
+    app.add_middleware(SecurityAndRateLimitMiddleware)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
