@@ -1,10 +1,12 @@
 """TDD tests for the StagePass AI Event Enquiry & Guided Booking Chatbot."""
 
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
+import tempfile
 import unittest
 from unittest.mock import patch
 
-from app.config import settings
+from app.config import Settings, load_dotenv_file, settings
 from tests.base import APITestCase
 
 
@@ -13,7 +15,7 @@ def _iso_offset(days: int) -> str:
 
 
 class TestChatbotAPI(APITestCase):
-    """Verify chatbot authentication, event enquiries, user booking lookups, guided bookings, and Gemini fallback."""
+    """Verify chatbot authentication, event enquiries, user booking lookups, guided bookings, and Gemini failover."""
 
     def setUp(self) -> None:
         super().setUp()
@@ -79,6 +81,40 @@ class TestChatbotAPI(APITestCase):
         self.assertNotIn("Old Concert", data["reply"])
         self.assertEqual(data["mode"], "local")
 
+    def test_chatbot_handles_singular_sport_city_and_price_queries_locally(self) -> None:
+        self._create_event(
+            event_code="SPT-01",
+            name="Premier T20 Night Clash",
+            venue="M. Chinnaswamy Stadium, Bengaluru",
+            category="sports",
+            ticket_price=1750.0,
+        )
+        self._create_event(
+            event_code="CON-02",
+            name="Arijit Singh Live",
+            venue="JLN Stadium, New Delhi",
+            category="concert",
+            ticket_price=2499.0,
+        )
+
+        sport_res = self.client.post(
+            "/api/chat",
+            json={"message": "list ongoing sport events"},
+            headers=self.alice_headers,
+        )
+        self.assertEqual(sport_res.status_code, 200)
+        self.assertIn("Premier T20 Night Clash", sport_res.json()["reply"])
+        self.assertNotIn("Arijit Singh Live", sport_res.json()["reply"])
+
+        price_res = self.client.post(
+            "/api/chat",
+            json={"message": "events in Bengaluru under 2000"},
+            headers=self.alice_headers,
+        )
+        self.assertEqual(price_res.status_code, 200)
+        self.assertIn("Premier T20 Night Clash", price_res.json()["reply"])
+        self.assertNotIn("Arijit Singh Live", price_res.json()["reply"])
+
     def test_chatbot_checks_logged_in_users_bookings_with_isolation(self) -> None:
         ev = self._create_event(event_code="BK-01", name="Symphony Gala", ticket_price=500.0)
         self.client.post(
@@ -107,7 +143,6 @@ class TestChatbotAPI(APITestCase):
     def test_chatbot_guided_booking_proposal_validates_seats_without_mutating_until_confirmed(self) -> None:
         ev = self._create_event(event_code="BOOK-77", name="Indie Fest", ticket_price=600.0, seats_available=3)
 
-        # Valid proposal
         prop_res = self.client.post(
             "/api/chat",
             json={"message": "Book 2 tickets for BOOK-77"},
@@ -120,11 +155,9 @@ class TestChatbotAPI(APITestCase):
         self.assertEqual(body["booking_proposal"]["tickets"], 2)
         self.assertEqual(body["booking_proposal"]["total_price"], 1200.0)
 
-        # Seats must NOT be deducted yet (only after explicit booking confirmation via /api/events/:id/book)
         events = self.client.get("/api/events", headers=self.alice_headers).json()
         self.assertEqual(events[0]["seats_available"], 3)
 
-        # Requesting more tickets than available returns a helpful error without a booking proposal
         over_res = self.client.post(
             "/api/chat",
             json={"message": "Book 5 tickets for BOOK-77"},
@@ -134,37 +167,47 @@ class TestChatbotAPI(APITestCase):
         self.assertIsNone(over_res.json()["booking_proposal"])
         self.assertIn("3", over_res.json()["reply"])
 
-    def test_chatbot_uses_gemini_api_when_key_set_and_falls_back_on_error(self) -> None:
+    def test_chatbot_auto_fails_over_across_free_gemini_models_when_rate_limited(self) -> None:
         self._create_event(event_code="GEM-01", name="Cloud Summit", category="conference")
+        models_tried: list[str] = []
 
-        with patch.object(settings, "gemini_api_key", "fake-free-tier-key"):
-            with patch(
-                "app.services.chat_service.ChatService._call_gemini_api",
-                return_value="Cloud Summit is coming up at Skyline Arena with 10 seats left!",
-            ) as mock_gemini:
-                res = self.client.post(
-                    "/api/chat",
-                    json={"message": "Tell me about Cloud Summit"},
-                    headers=self.alice_headers,
-                )
-                self.assertEqual(res.status_code, 200)
-                self.assertEqual(res.json()["mode"], "gemini")
-                self.assertIn("Cloud Summit", res.json()["reply"])
-                mock_gemini.assert_called_once()
+        def fake_gemini_call(*, model_name: str, **_kwargs) -> str:
+            models_tried.append(model_name)
+            if model_name == "gemini-2.5-flash":
+                raise RuntimeError("HTTP 429: Resource exhausted / quota limit reached")
+            return f"Cloud Summit has 10 seats left (answered by {model_name})."
 
-            # Graceful fallback if Gemini API errors out
-            with patch(
-                "app.services.chat_service.ChatService._call_gemini_api",
-                side_effect=RuntimeError("API quota exceeded"),
-            ):
-                res_fb = self.client.post(
-                    "/api/chat",
-                    json={"message": "Show upcoming events"},
-                    headers=self.alice_headers,
-                )
-                self.assertEqual(res_fb.status_code, 200)
-                self.assertEqual(res_fb.json()["mode"], "local")
-                self.assertIn("Cloud Summit", res_fb.json()["reply"])
+        with patch.object(settings, "gemini_api_key", "fake-free-tier-key"), patch.object(
+            settings,
+            "gemini_models",
+            ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"],
+        ), patch(
+            "app.services.chat_service.ChatService._call_gemini_model",
+            side_effect=fake_gemini_call,
+        ):
+            res = self.client.post(
+                "/api/chat",
+                json={"message": "Tell me about Cloud Summit"},
+                headers=self.alice_headers,
+            )
+            self.assertEqual(res.status_code, 200, res.text)
+            body = res.json()
+            self.assertEqual(body["mode"], "gemini")
+            self.assertEqual(body["model_used"], "gemini-2.5-flash-lite")
+            self.assertEqual(models_tried, ["gemini-2.5-flash", "gemini-2.5-flash-lite"])
+            self.assertIn("Cloud Summit", body["reply"])
+
+    def test_dotenv_loader_reads_gemini_api_key_and_model_list(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            env_path = Path(tmpdir) / ".env"
+            env_path.write_text(
+                'GEMINI_API_KEY="my-free-studio-key"\n'
+                "GEMINI_MODELS=gemini-2.5-flash,gemini-2.5-flash-lite,gemini-2.0-flash\n",
+                encoding="utf-8",
+            )
+            parsed = load_dotenv_file(env_path)
+            self.assertEqual(parsed["GEMINI_API_KEY"], "my-free-studio-key")
+            self.assertIn("gemini-2.5-flash-lite", parsed["GEMINI_MODELS"])
 
 
 if __name__ == "__main__":
