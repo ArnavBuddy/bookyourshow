@@ -39,7 +39,7 @@ event-ticket-booking-system/
 │   │   ├── repositories/      # Parameterized SQLite persistence & atomic transactions
 │   │   ├── services/          # Business-rule enforcement (Auth, Event, Booking)
 │   │   └── routers/           # REST API route handlers (/api/auth, /api/events, /api/bookings)
-│   ├── tests/                 # 25 TDD unit & API integration tests (file-backed SQLite)
+│   ├── tests/                 # 28 TDD unit & API integration tests (file-backed SQLite)
 │   ├── seed.py                # Idempotent demo data seeder
 │   └── requirements.txt
 ├── frontend/                  # Vite + React 18 + Tailwind CSS 3 SPA
@@ -122,7 +122,7 @@ python3 -m unittest discover -s tests -v
 pytest --cov=app --cov-report=term-missing
 ```
 
-See [TEST_REPORT.md](TEST_REPORT.md) for the complete 25/25 passing test output.
+See [TEST_REPORT.md](TEST_REPORT.md) for the complete 28/28 passing test output.
 
 ---
 
@@ -142,6 +142,7 @@ See [TEST_REPORT.md](TEST_REPORT.md) for the complete 25/25 passing test output.
 | `POST` | `/api/events/:id/add-seats` | Admin only | Add seats (`{ "seats": N }`) to an event |
 | `GET` | `/api/bookings/me` | Authenticated | View the logged-in user's booking history |
 | `POST` | `/api/bookings/:id/cancel` | Booking owner | Cancel a confirmed booking before the event starts and restore seats |
+| `GET` | `/api/admin/stats` | Admin only | Aggregated revenue, seat occupancy, category breakdown, and recent booking activity |
 
 ---
 

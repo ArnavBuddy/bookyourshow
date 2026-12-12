@@ -1,9 +1,10 @@
-"""Seed the SQLite database with demo accounts and realistic upcoming events."""
+"""Seed the SQLite database with demo accounts, upcoming events, and sample bookings."""
 
 from datetime import datetime, timedelta, timezone
 
 from app.config import settings
 from app.database import Database
+from app.repositories.booking_repo import BookingRepository
 from app.repositories.event_repo import EventRepository
 from app.repositories.user_repo import UserRepository
 from app.security import hash_password
@@ -17,12 +18,13 @@ def _future_iso(days: int, hour: int = 18) -> str:
 
 
 def seed_database(db_path: str | None = None) -> None:
-    """Idempotently populate demo admin/user accounts and sample upcoming events."""
+    """Idempotently populate demo admin/user accounts, sample events, and bookings."""
     db = Database(db_path or settings.database_path)
     db.initialize()
 
     user_repo = UserRepository(db)
     event_repo = EventRepository(db)
+    booking_repo = BookingRepository(db)
 
     demo_users = [
         ("Admin Manager", "admin@eventbook.com", "Admin@123", "admin"),
@@ -97,6 +99,29 @@ def seed_database(db_path: str | None = None) -> None:
     for ev in demo_events:
         if event_repo.find_by_code(ev["event_code"]) is None:
             event_repo.create(ev)
+
+    # Seed sample bookings once so Admin Analytics charts have realistic data on first run
+    demo_user = user_repo.find_by_email("user@eventbook.com")
+    if demo_user and not booking_repo.list_by_user(demo_user["id"]):
+        now_iso = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+        sample_orders = [
+            ("CON-2026-01", 12, False),
+            ("CONF-2026-02", 8, False),
+            ("SPT-2026-03", 10, False),
+            ("THT-2026-04", 3, True),
+        ]
+        for code, qty, cancel_after in sample_orders:
+            ev = event_repo.find_by_code(code)
+            if ev and ev["seats_available"] >= qty:
+                created = booking_repo.create_booking_atomic(
+                    user_id=demo_user["id"],
+                    event_id=ev["id"],
+                    tickets=qty,
+                    unit_price=ev["ticket_price"],
+                    booked_at=now_iso,
+                )
+                if created and cancel_after:
+                    booking_repo.cancel_booking_atomic(created["id"])
 
     print(f"Database seeded successfully at {db.db_path}")
     print("  Admin login: admin@eventbook.com / Admin@123")

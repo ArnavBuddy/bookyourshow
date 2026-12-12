@@ -3,7 +3,7 @@
 **Date:** 2026-12-12  
 **Runner:** `python3 -m unittest discover -s tests -v` (also compatible with `pytest -v`)  
 **Database Mode:** Isolated file-backed SQLite database per test (`tempfile.TemporaryDirectory`)  
-**Overall Result:** **25 / 25 PASSED (100%)**
+**Overall Result:** **28 / 28 PASSED (100%)**
 
 ## Summary by Test Module
 
@@ -12,11 +12,15 @@
 | `tests/test_auth.py` | 10 | 10 | 0 | Standard user registration, blocking public admin self-escalation (403), `ADMIN_INVITE_SECRET` verification, duplicate email (case-insensitive), validation, login, JWT expiry/tampering, non-in-memory DB enforcement |
 | `tests/test_events.py` | 7 | 7 | 0 | Auth guard, admin-only RBAC (POST/PUT/DELETE), upcoming-only listing, unique `event_code` on create/update, multi-criteria search filters, invalid ranges |
 | `tests/test_bookings.py` | 8 | 8 | 0 | Atomic seat deduction, price snapshot preservation, invalid ticket counts (`0`, `-3`, `1.5`, `True`, `"two"`, `> seats`), past-event guard, admin `add-seats`, user booking isolation, owner-only/pre-start/idempotent cancellation, exact seat exhaustion, 404 guards |
-| **Total** | **25** | **25** | **0** | **All core requirements, RBAC restrictions, and business rules verified** |
+| `tests/test_admin_stats.py` | 3 | 3 | 0 | Admin-only RBAC on `GET /api/admin/stats`, empty-DB zero-division safety, revenue/occupancy/category aggregation, exclusion of cancelled bookings from sales metrics, recent booking feed |
+| **Total** | **28** | **28** | **0** | **All core requirements, RBAC restrictions, analytics, and business rules verified** |
 
 ## Detailed Test Results
 
 ```text
+test_admin_stats_aggregates_revenue_occupancy_categories_and_excludes_cancelled (test_admin_stats.TestAdminStatsAPI) ... ok
+test_admin_stats_handles_empty_database_cleanly (test_admin_stats.TestAdminStatsAPI) ... ok
+test_admin_stats_requires_authentication_and_admin_role (test_admin_stats.TestAdminStatsAPI) ... ok
 test_auth_me_requires_valid_bearer_token (test_auth.TestAuthAPI) ... ok
 test_database_rejects_in_memory_path (test_auth.TestAuthAPI) ... ok
 test_expired_and_tampered_jwt_tokens_are_rejected (test_auth.TestAuthAPI) ... ok
@@ -44,7 +48,7 @@ test_search_events_by_name_venue_category_date_and_price_range (test_events.Test
 test_search_rejects_invalid_price_or_date_range (test_events.TestEventsAPI) ... ok
 
 ----------------------------------------------------------------------
-Ran 25 tests — OK
+Ran 28 tests — OK
 ```
 
 ## How to Re-Run Locally

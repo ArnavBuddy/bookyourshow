@@ -74,4 +74,7 @@ export const api = {
   getMyBookings: () => request('/api/bookings/me'),
   cancelBooking: (bookingId) =>
     request(`/api/bookings/${bookingId}/cancel`, { method: 'POST' }),
+
+  // Admin Analytics
+  getAdminStats: () => request('/api/admin/stats'),
 };
