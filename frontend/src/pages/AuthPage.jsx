@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
-import { Calendar, Lock, Mail, ShieldCheck, Ticket, User } from 'lucide-react';
+import { Calendar, Lock, Mail, Moon, ShieldCheck, Sun, Ticket, User } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 const INPUT_CLASS =
   'w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-400 dark:focus:border-indigo-400 dark:focus:ring-indigo-900/50';
 
-export default function AuthPage() {
+export default function AuthPage({ darkMode, onToggleDarkMode }) {
   const { login, register } = useAuth();
   const [mode, setMode] = useState('login');
   const [form, setForm] = useState({
@@ -65,7 +65,7 @@ export default function AuthPage() {
           </h1>
           <p className="text-base leading-relaxed text-indigo-100/90">
             Browse upcoming concerts, conferences, sports, and theatre shows with live seat
-            availability, instant ticket confirmations, and hassle-free pre-event cancellations.
+            availability, instant ticket confirmations, waitlist alerts, and hassle-free pre-event cancellations.
           </p>
           <div className="grid grid-cols-2 gap-4 pt-2">
             <div className="rounded-2xl bg-white/10 p-4 backdrop-blur-sm">
@@ -91,7 +91,20 @@ export default function AuthPage() {
       </div>
 
       {/* Right form panel */}
-      <div className="flex flex-1 items-center justify-center p-6 sm:p-12">
+      <div className="relative flex flex-1 items-center justify-center p-6 sm:p-12">
+        {onToggleDarkMode && (
+          <button
+            type="button"
+            onClick={onToggleDarkMode}
+            title={darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+            aria-label={darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+            className="absolute right-5 top-5 inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-amber-300 dark:hover:bg-slate-800"
+          >
+            {darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            <span>{darkMode ? 'Light' : 'Dark'}</span>
+          </button>
+        )}
+
         <div className="w-full max-w-md">
           <div className="mb-8 flex items-center gap-2.5 lg:hidden">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-white">

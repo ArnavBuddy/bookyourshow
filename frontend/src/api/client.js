@@ -76,6 +76,16 @@ export const api = {
   cancelBooking: (bookingId) =>
     request(`/api/bookings/${bookingId}/cancel`, { method: 'POST' }),
 
+  // Waitlist & Notifications
+  joinWaitlist: (eventId) =>
+    request(`/api/events/${eventId}/waitlist`, { method: 'POST' }),
+  leaveWaitlist: (eventId) =>
+    request(`/api/events/${eventId}/waitlist`, { method: 'DELETE' }),
+  getMyWaitlist: () => request('/api/waitlist/me'),
+  getMyNotifications: () => request('/api/notifications/me'),
+  markNotificationRead: (notificationId) =>
+    request(`/api/notifications/${notificationId}/read`, { method: 'POST' }),
+
   // Admin Analytics, Audit Logs & Export
   getAdminStats: () => request('/api/admin/stats'),
   getAuditLogs: (limit = 30) => request(`/api/admin/audit-logs?limit=${limit}`),

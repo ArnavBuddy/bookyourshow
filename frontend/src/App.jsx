@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { CheckCircle2, X } from 'lucide-react';
+import { api } from './api/client';
 import Navbar from './components/Navbar';
 import { useAuth } from './context/AuthContext';
 import AdminPage from './pages/AdminPage';
@@ -11,6 +12,7 @@ export default function App() {
   const { user, loading } = useAuth();
   const [activeTab, setActiveTab] = useState('events');
   const [toast, setToast] = useState('');
+  const [notifications, setNotifications] = useState([]);
   const [darkMode, setDarkMode] = useState(() => localStorage.getItem('stagepass_theme') === 'dark');
 
   useEffect(() => {
@@ -18,10 +20,71 @@ export default function App() {
     localStorage.setItem('stagepass_theme', darkMode ? 'dark' : 'light');
   }, [darkMode]);
 
-  const showToast = (message) => {
+  const showToast = useCallback((message) => {
     setToast(message);
     window.clearTimeout(window.__stagepassToastTimer);
-    window.__stagepassToastTimer = window.setTimeout(() => setToast(''), 5000);
+    window.__stagepassToastTimer = window.setTimeout(() => setToast(''), 6000);
+  }, []);
+
+  const loadNotifications = useCallback(
+    async (notifyOnNew = false) => {
+      if (!user) {
+        setNotifications([]);
+        return;
+      }
+      try {
+        const list = await api.getMyNotifications();
+        setNotifications((prev) => {
+          if (notifyOnNew) {
+            const prevIds = new Set(prev.map((n) => n.id));
+            const fresh = list.find((n) => !n.is_read && !prevIds.has(n.id));
+            if (fresh) {
+              showToast(fresh.message);
+            }
+          }
+          return list;
+        });
+      } catch {
+        // Silently ignore transient notification fetch errors
+      }
+    },
+    [user, showToast]
+  );
+
+  useEffect(() => {
+    loadNotifications(false);
+  }, [loadNotifications]);
+
+  // Listen for live waitlist notifications over SSE
+  useEffect(() => {
+    if (!user || typeof window === 'undefined' || !window.EventSource) {
+      return undefined;
+    }
+    const source = new EventSource(api.getEventsStreamUrl());
+    const handleSeatUpdate = (evt) => {
+      try {
+        const payload = JSON.parse(evt.data);
+        if (payload.action === 'waitlist_notified') {
+          loadNotifications(true);
+        }
+      } catch {
+        // Ignore malformed payloads
+      }
+    };
+    source.addEventListener('seat_update', handleSeatUpdate);
+    return () => {
+      source.removeEventListener('seat_update', handleSeatUpdate);
+      source.close();
+    };
+  }, [user, loadNotifications]);
+
+  const handleMarkNotificationRead = async (notificationId) => {
+    try {
+      const updated = await api.markNotificationRead(notificationId);
+      setNotifications((prev) => prev.map((n) => (n.id === notificationId ? updated : n)));
+    } catch {
+      // Ignore errors
+    }
   };
 
   if (loading) {
@@ -33,7 +96,12 @@ export default function App() {
   }
 
   if (!user) {
-    return <AuthPage />;
+    return (
+      <AuthPage
+        darkMode={darkMode}
+        onToggleDarkMode={() => setDarkMode((prev) => !prev)}
+      />
+    );
   }
 
   const resolvedTab = activeTab === 'admin' && user.role !== 'admin' ? 'events' : activeTab;
@@ -45,6 +113,8 @@ export default function App() {
         onChangeTab={setActiveTab}
         darkMode={darkMode}
         onToggleDarkMode={() => setDarkMode((prev) => !prev)}
+        notifications={notifications}
+        onMarkNotificationRead={handleMarkNotificationRead}
       />
 
       {toast && (

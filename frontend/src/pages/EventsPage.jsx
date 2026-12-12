@@ -17,11 +17,28 @@ const EMPTY_FILTERS = {
 
 export default function EventsPage({ onNotify }) {
   const [events, setEvents] = useState([]);
+  const [waitlistByEvent, setWaitlistByEvent] = useState({});
+  const [waitlistBusyId, setWaitlistBusyId] = useState(null);
   const [filters, setFilters] = useState(EMPTY_FILTERS);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [selectedEvent, setSelectedEvent] = useState(null);
   const [liveConnected, setLiveConnected] = useState(false);
+
+  const loadWaitlist = useCallback(async () => {
+    try {
+      const entries = await api.getMyWaitlist();
+      const map = {};
+      entries.forEach((entry) => {
+        if (entry.status === 'waiting') {
+          map[entry.event_id] = entry;
+        }
+      });
+      setWaitlistByEvent(map);
+    } catch {
+      // Ignore transient waitlist lookup failures
+    }
+  }, []);
 
   const loadEvents = useCallback(async (activeFilters = EMPTY_FILTERS) => {
     setLoading(true);
@@ -41,7 +58,8 @@ export default function EventsPage({ onNotify }) {
 
   useEffect(() => {
     loadEvents();
-  }, [loadEvents]);
+    loadWaitlist();
+  }, [loadEvents, loadWaitlist]);
 
   // Real-time seat availability subscription via Server-Sent Events (SSE)
   useEffect(() => {
@@ -61,6 +79,9 @@ export default function EventsPage({ onNotify }) {
               : ev
           )
         );
+        if (update.action === 'waitlist_notified') {
+          loadWaitlist();
+        }
       } catch {
         // Ignore malformed payloads
       }
@@ -75,7 +96,7 @@ export default function EventsPage({ onNotify }) {
       source.removeEventListener('seat_update', handleSeatUpdate);
       source.close();
     };
-  }, []);
+  }, [loadWaitlist]);
 
   const handleReset = () => {
     setFilters(EMPTY_FILTERS);
@@ -92,6 +113,40 @@ export default function EventsPage({ onNotify }) {
     loadEvents(filters);
   };
 
+  const handleJoinWaitlist = async (ev) => {
+    setWaitlistBusyId(ev.id);
+    setError('');
+    try {
+      const entry = await api.joinWaitlist(ev.id);
+      setWaitlistByEvent((prev) => ({ ...prev, [ev.id]: entry }));
+      onNotify(
+        `Joined waitlist for "${ev.name}" (Queue #${entry.position}). We'll alert you as soon as seats open up.`
+      );
+    } catch (err) {
+      setError(err.message || 'Could not join waitlist.');
+    } finally {
+      setWaitlistBusyId(null);
+    }
+  };
+
+  const handleLeaveWaitlist = async (ev) => {
+    setWaitlistBusyId(ev.id);
+    setError('');
+    try {
+      await api.leaveWaitlist(ev.id);
+      setWaitlistByEvent((prev) => {
+        const next = { ...prev };
+        delete next[ev.id];
+        return next;
+      });
+      onNotify(`Removed from waitlist for "${ev.name}".`);
+    } catch (err) {
+      setError(err.message || 'Could not leave waitlist.');
+    } finally {
+      setWaitlistBusyId(null);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
@@ -100,7 +155,7 @@ export default function EventsPage({ onNotify }) {
             Upcoming Events
           </h1>
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-            Explore live concerts, conferences, sports, and theatre shows ready to book.
+            Explore live concerts, conferences, sports, and theatre shows ready to book or join waitlists.
           </p>
         </div>
         <div className="flex items-center gap-3">
@@ -124,7 +179,7 @@ export default function EventsPage({ onNotify }) {
       />
 
       {error && (
-        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-800 dark:bg-rose-950/60 dark:text-rose-300">
           {error}
         </div>
       )}
@@ -151,7 +206,15 @@ export default function EventsPage({ onNotify }) {
       ) : (
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
           {events.map((ev) => (
-            <EventCard key={ev.id} event={ev} onBookClick={setSelectedEvent} />
+            <EventCard
+              key={ev.id}
+              event={ev}
+              onBookClick={setSelectedEvent}
+              waitlistEntry={waitlistByEvent[ev.id]}
+              waitlistBusy={waitlistBusyId === ev.id}
+              onJoinWaitlist={handleJoinWaitlist}
+              onLeaveWaitlist={handleLeaveWaitlist}
+            />
           ))}
         </div>
       )}
