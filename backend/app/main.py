@@ -26,9 +26,12 @@ def create_app(db_path: str | None = None) -> FastAPI:
     )
 
     app.add_middleware(SecurityAndRateLimitMiddleware)
+    import os
+
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
+        allow_origin_regex=os.getenv("CORS_ORIGIN_REGEX") or r"https://.*\.vercel\.app",
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],

@@ -1,0 +1,32 @@
+services:
+  - type: web
+    name: stagepass-api
+    runtime: python
+    rootDir: backend
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python seed.py && uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: DATABASE_PATH
+        value: /tmp/event_booking.db
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CORS_ORIGINS
+        value: http://localhost:5173,http://localhost:3000
+      - key: CORS_ORIGIN_REGEX
+        value: https://.*\.vercel\.app
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GEMINI_LIGHT_MODEL
+        value: gemini-2.5-flash-lite
+      - key: GEMINI_HIGH_MODEL
+        value: gemini-2.5-flash
+      - key: GROQ_BEST_MODEL
+        value: llama-3.3-70b-versatile
+      - key: COMPLEX_PRIMARY_PROVIDER
+        value: gemini
