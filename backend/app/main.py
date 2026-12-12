@@ -5,6 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
 from app.database import Database
+from app.routers import auth as auth_router
 
 
 def create_app(db_path: str | None = None) -> FastAPI:
@@ -26,6 +27,8 @@ def create_app(db_path: str | None = None) -> FastAPI:
     database = Database(db_path or settings.database_path)
     database.initialize()
     app.state.db = database
+
+    app.include_router(auth_router.router)
 
     @app.get("/api/health", tags=["Health"])
     def health_check() -> dict[str, str]:
