@@ -1,108 +1,185 @@
-# BookYourShow — Event Ticket Booking System
+<div align="center">
 
-A full-stack **Event Ticket Booking System** built with **FastAPI**, **SQLite**, **React**, and **Tailwind CSS**, developed using strict **Test-Driven Development (Red-Green-Refactor)**, SOLID architectural principles, real-time seat updates, enterprise security middleware, and full Docker + GitHub Actions CI support.
+# 🎟️ BookYourShow — AI-Powered Event Ticket Booking Platform
 
----
+**Concurrency-Safe Full-Stack Ticketing · Real-Time SSE Seats · FIFO Waitlist Auto-Alerts · Multi-Agent Gemini + Groq AI Assistant**
 
-## Key Features
+[![Live Frontend](https://img.shields.io/badge/Live%20App-Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white)](https://bookyourshow-seven.vercel.app/)
+[![Swagger API](https://img.shields.io/badge/Swagger%20API%20Docs-Render-46E3B7?style=for-the-badge&logo=render&logoColor=black)](https://bookyourshow-api-1qpy.onrender.com/api/docs)
+[![TDD Tests](https://img.shields.io/badge/TDD%20Tests-47%2F47%20Passing-16A34A?style=for-the-badge&logo=pytest&logoColor=white)](TEST_REPORT.md)
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
+[![React](https://img.shields.io/badge/React%2018-Tailwind%20CSS-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev/)
+[![Multi-Agent AI](https://img.shields.io/badge/AI%20Router-Gemini%20%2B%20Groq-4F46E5?style=for-the-badge&logo=googlegemini&logoColor=white)](prompts/chatbot-system-prompt.md)
 
-- **JWT Authentication & Hardened RBAC**:
-  - Public registration (`POST /api/auth/register`) assigns the standard `user` role by default and blocks self-escalation to `admin` with `403 Forbidden` unless a configured `ADMIN_INVITE_SECRET` is verified via constant-time comparison (`hmac.compare_digest`).
-  - PBKDF2-HMAC-SHA256 salted password hashing and RFC 7519 HS256 JWT Bearer tokens.
-- **Event Management, Search & Real-Time Seat Updates**:
-  - Upcoming events feed ordered chronologically (`GET /api/events`) and multi-criteria search by name, venue, category, date range, and price range (`GET /api/events/search`).
-  - **Live Seat Availability (SSE)**: Server-Sent Events stream (`GET /api/events/stream`) broadcasts seat changes instantaneously on bookings, cancellations, and admin seat additions without page refreshes.
-  - Admin-only CRUD and seat inventory management (`POST /api/events`, `PUT /api/events/:id`, `DELETE /api/events/:id`, `POST /api/events/:id/add-seats`).
-- **Concurrency-Safe Ticket Booking & Cancellation**:
-  - Atomic SQLite `BEGIN IMMEDIATE` transactions prevent overselling under concurrent multi-threaded booking spikes.
-  - Strict whole-number ticket validation (`StrictInt`, `>= 1` and `<= seats_available`), rejecting floats, booleans, zero, negative numbers, and excess quantities without mutating seat counts.
-  - Historical `unit_price` and `total_price` snapshots preserved at booking time; owner-only pre-event cancellation (`POST /api/bookings/:id/cancel`) atomically restores seats and blocks double-cancellation.
-- **Admin Analytics, Audit Logs & CSV Export**:
-  - Visual Admin Dashboard (`GET /api/admin/stats`) with KPI cards, Revenue by Event bar chart, Seat Occupancy bars, Category Breakdown donut chart, and Recent Bookings feed.
-  - **Admin Audit Log** (`GET /api/admin/audit-logs`) recording every `EVENT_CREATED`, `EVENT_UPDATED`, `EVENT_DELETED`, and `SEATS_ADDED` action with actor details and timestamp.
-  - **CSV Export** (`GET /api/admin/export/bookings.csv`) downloading the full bookings roster as a spreadsheet-ready CSV.
-- **Enterprise Security & API Documentation**:
-  - Sliding-window rate limiting (`429 Too Many Requests`) on login and booking endpoints + defensive HTTP security headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `X-XSS-Protection`).
-  - Interactive Swagger/OpenAPI docs served at `/api/docs` (`/api/openapi.json`).
-- **Polished React + Tailwind SPA**:
-  - Persisted **Light / Dark Mode** toggle in the navigation bar.
-  - **Printable QR E-Ticket Pass** export on confirmed bookings in **My Bookings**.
-  - Live SSE seat counter badge on **Upcoming Events**, search/filter bar, interactive booking modal, and role-gated **Admin Console**.
-- **DevOps Ready**:
-  - One-command full-stack startup via `docker compose up --build`.
-  - Automated **GitHub Actions CI** workflow (`.github/workflows/ci.yml`) running backend tests/coverage and frontend production builds on every push and PR.
+[🚀 Launch Live App](https://bookyourshow-seven.vercel.app/) · [📖 Interactive Swagger Docs](https://bookyourshow-api-1qpy.onrender.com/api/docs) · [🧪 47/47 TDD Test Report](TEST_REPORT.md) · [🤖 AI Router Prompt Spec](prompts/chatbot-system-prompt.md)
+
+</div>
 
 ---
 
-## Architecture Overview
+## 🌐 Live Deployment & Demo Credentials
 
-```text
-event-ticket-booking-system/
-├── .github/workflows/ci.yml   # Automated CI: backend unittest + pytest-cov & frontend Vite build
-├── docker-compose.yml         # Full-stack Docker Compose (FastAPI + persistent volume + Nginx SPA)
-├── backend/
-│   ├── Dockerfile
-│   ├── app/
-│   │   ├── config.py          # Environment-driven settings (DB, JWT, RBAC secret, rate limits)
-│   │   ├── database.py        # File-backed SQLite connection manager & schema (incl. audit_logs)
-│   │   ├── middleware.py      # Defensive security headers & sliding-window rate limiter
-│   │   ├── realtime.py        # In-process SSE pub/sub SeatBroadcaster
-│   │   ├── security.py        # PBKDF2-HMAC-SHA256 hashing & HS256 JWT helpers
-│   │   ├── dependencies.py    # FastAPI Depends: DB, JWT auth, require_admin
-│   │   ├── schemas/           # Pydantic v2 DTOs (auth, event, booking, analytics, audit logs)
-│   │   ├── repositories/      # Parameterized SQLite persistence & atomic transactions
-│   │   ├── services/          # Business-rule enforcement (Auth, Event, Booking, Analytics)
-│   │   └── routers/           # REST API handlers (/api/auth, /api/events, /api/bookings, /api/admin)
-│   ├── tests/                 # 47 TDD unit, integration, concurrency & property-based tests
-│   ├── seed.py                # Idempotent demo data seeder (accounts, events, sample bookings)
-│   └── requirements.txt
-├── frontend/                  # Vite + React 18 + Tailwind CSS 3 SPA (Dark Mode + SSE + QR Pass)
-│   ├── Dockerfile
-│   ├── nginx.conf             # Reverse proxy for /api/* with SSE buffering disabled
-│   ├── src/api/client.js      # Fetch client with JWT Bearer header, SSE URL, and CSV download
-│   ├── src/context/           # AuthContext with session persistence
-│   ├── src/components/        # Navbar, AdminAnalytics, SearchFilterBar, EventCard, Modals
-│   └── src/pages/             # AuthPage, EventsPage, MyBookingsPage, AdminPage
-├── docs/screenshots/          # Application screenshots
-├── prompts/                   # Unedited AI chat history folder
-├── TEST_REPORT.md             # Complete 47/47 test execution report
-└── README.md
+| Service | Live URL | Notes |
+| :--- | :--- | :--- |
+| **Frontend Web App (Vercel)** | [https://bookyourshow-seven.vercel.app/](https://bookyourshow-seven.vercel.app/) | React 18 + Vite + Tailwind CSS (Light & Dark Mode) |
+| **Backend API & Swagger Docs (Render)** | [https://bookyourshow-api-1qpy.onrender.com/api/docs](https://bookyourshow-api-1qpy.onrender.com/api/docs) | FastAPI + SQLite + SSE (`GET /api/health` for status) |
+
+> **Free-Tier Wake-Up Note:** The backend runs on Render's free tier; if idle for 15+ minutes, the very first request may take ~30–60 seconds to wake up.
+
+### 🔑 Pre-Seeded Demo Accounts
+
+| Role | Email | Password | Access Level |
+| :--- | :--- | :--- | :--- |
+| **Attendee (User)** | `user@eventbook.com` | `User@123` | Browse/search events, live seat booking, QR E-Tickets, waitlist, AI Assistant |
+| **Administrator** | `admin@eventbook.com` | `Admin@123` | Full Admin Console, Analytics charts, Event CRUD, `+Seats`, Audit Logs, CSV Export |
+
+*(One-click **Demo Attendee** and **Demo Admin** quick-fill buttons are also available on the sign-in screen.)*
+
+---
+
+## ✨ Why BookYourShow Stands Out
+
+- **🤖 Multi-Agent AI Assistant (Gemini + Groq + Local Engine):** Complexity-aware router that sends simple queries to **Gemini Light** (`gemini-2.5-flash-lite`) → **Gemini High** (`gemini-2.5-flash`) → **Groq** (`llama-3.3-70b-versatile`) with 60-second rate-limit cooldowns, routes complex comparisons straight to the **best free model**, and delegates all ticket bookings through deterministic backend validation.
+- **🔒 Zero-Oversell Concurrency & Hardened RBAC:** Atomic SQLite `BEGIN IMMEDIATE` transactions verified under 8-thread race-condition stress tests and 40-step randomized property-based seat conservation invariants. Public `/api/auth/register` blocks `admin` self-escalation (`403 Forbidden`) unless `ADMIN_INVITE_SECRET` is verified via constant-time `hmac.compare_digest`.
+- **⚡ Real-Time Seat Updates (SSE):** Server-Sent Events (`GET /api/events/stream`) push live seat counts to all connected browsers instantaneously on bookings, cancellations, and admin seat releases.
+- **🔔 FIFO Waitlist & Instant Auto-Notifications:** When an event sells out, users join a FIFO queue (`Waitlist #1`) and receive automatic unread alerts in the navbar bell dropdown the moment a cancellation or admin `+Seats` action opens inventory.
+- **📊 Executive Admin Analytics & Auditability:** Live KPI cards, Revenue by Event bars, Seat Occupancy ratios, Category Breakdown donut chart, Recent Booking Activity feed, Admin Audit Logs, and one-click `bookyourshow-bookings.csv` export.
+- **🎫 Printable QR E-Ticket Passes & Dark/Light Mode:** Instant downloadable/printable QR ticket passes on confirmed bookings and a persisted dark/light theme across every page.
+
+---
+
+## 🏗️ System Architecture
+
+```mermaid
+flowchart TB
+    subgraph Client["Frontend SPA (Vercel · React 18 + Vite + Tailwind)"]
+        UI["Pages: Auth · Events · My Bookings · Admin Console"]
+        ChatUI["Floating BookYourShow Assistant Widget"]
+        SSEClient["EventSource Live Seat Subscriber"]
+    end
+
+    subgraph API["FastAPI Backend (Render · Python 3.11)"]
+        MW["Security Headers & Sliding-Window Rate Limiter"]
+        Auth["JWT HS256 Auth & Hardened RBAC Guard"]
+        Routers["REST Routers: /auth · /events · /bookings · /waitlist · /chat · /admin"]
+        Services["Domain Services: Auth · Event · Booking · Waitlist · Analytics · Chat"]
+        RouterAgent["Multi-Agent LLM Router (llm_router.py)"]
+        Broadcaster["In-Process SSE Seat Broadcaster"]
+        Repos["Parameterized Repositories (Atomic BEGIN IMMEDIATE)"]
+    end
+
+    subgraph Data["Persistence & External AI Providers"]
+        DB[("File-Backed SQLite DB\nusers · events · bookings\nwaitlist · notifications · audit_logs")]
+        Gemini["Google Gemini Free Tier\n2.5-flash-lite & 2.5-flash"]
+        Groq["Groq Cloud Free Tier\nllama-3.3-70b-versatile & 3.1-8b-instant"]
+    end
+
+    UI -->|HTTPS JSON + Bearer JWT| MW
+    ChatUI -->|POST /api/chat| MW
+    SSEClient -.->|GET /api/events/stream| Broadcaster
+    MW --> Auth --> Routers --> Services
+    Services --> Repos --> DB
+    Services --> Broadcaster
+    Services --> RouterAgent
+    RouterAgent -->|Auto-Failover| Gemini
+    RouterAgent -->|Auto-Failover| Groq
 ```
 
 ---
 
-## Application Screenshots
+## 🧠 Multi-Agent AI Fallback Flowchart
 
-### 1. Upcoming Events Dashboard & Search Filters
-![Upcoming Events Dashboard](docs/screenshots/01-dashboard.png)
+Every user message sent to `POST /api/chat` is grounded strictly on live SQLite events and the logged-in user's isolated bookings, then routed through the multi-agent pipeline below:
 
-### 2. My Bookings & Pre-Event Cancellation
-![My Bookings Page](docs/screenshots/02-my-bookings.png)
+```mermaid
+flowchart TD
+    Start(["User Message → POST /api/chat"]) --> Fetch["Fetch Live Upcoming Events & User's Bookings from SQLite"]
+    Fetch --> BookingCheck{"Booking Intent?\n(book / buy / reserve)"}
 
-### 3. Admin Event Console
-![Admin Event Console](docs/screenshots/03-admin-console.png)
+    BookingCheck -- "Yes" --> BookingAgent["Booking Validation Agent\n(route = 'booking')"]
+    BookingAgent --> Proposal["Return Structured BookingProposal Card\n(Mutates DB ONLY after Confirm → POST /api/events/:id/book)"]
+
+    BookingCheck -- "No" --> Classifier["Complexity Classifier Agent\n(compare · budget · group · recommend · multi-clause)"]
+    Classifier --> Complexity{"Query Complexity?"}
+
+    Complexity -- "Simple Query\n(route = 'simple')" --> S1["1. Gemini Light\n(gemini-2.5-flash-lite)"]
+    S1 -- "429 / Quota / Error\n(60s Cooldown)" --> S2["2. Gemini High\n(gemini-2.5-flash)"]
+    S2 -- "429 / Quota / Error\n(60s Cooldown)" --> S3["3. Groq Best\n(llama-3.3-70b-versatile)"]
+    S3 -- "429 / Quota / Error\n(60s Cooldown)" --> S4["4. Groq Fast\n(llama-3.1-8b-instant)"]
+
+    Complexity -- "Complex Query\n(route = 'complex')" --> C1["1. Best Free Primary\n(gemini-2.5-flash or llama-3.3-70b-versatile)"]
+    C1 -- "429 / Quota / Error\n(60s Cooldown)" --> C2["2. Best Free Secondary\n(Cross-Provider Failover)"]
+    C2 -- "429 / Quota / Error\n(60s Cooldown)" --> C3["3. Light / Fast Backups\n(flash-lite → 8b-instant)"]
+
+    S1 -- "Success" --> Done(["Return ChatResponse\nwith provider, model_used, route & fallback_used"])
+    S2 -- "Success" --> Done
+    S3 -- "Success" --> Done
+    S4 -- "Success" --> Done
+    C1 -- "Success" --> Done
+    C2 -- "Success" --> Done
+    C3 -- "Success" --> Done
+
+    S4 -- "All Remote Models Unavailable" --> Local["Deterministic Local NLP Engine\n(route = 'local' · Category, City, Price & Booking Filters)"]
+    C3 -- "All Remote Models Unavailable" --> Local
+    Local --> Done
+```
 
 ---
 
-## Local Setup & Running Instructions
+## 📸 Visual Walkthrough (Live Production Screenshots)
+
+### 1. 🤖 BookYourShow AI Assistant — Enquiries, Guided Booking & Comparisons
+
+Natural-language filtering, in-chat confirmed ticket reservations (updating live seat counts from **77 → 75** instantly), isolated booking history lookups, and multi-constraint budget comparisons:
+
+| Live Category Enquiry (`list ongoing conferences`) | Guided In-Chat Booking & Live Seat Update |
+| :---: | :---: |
+| ![Chatbot Event Enquiry](docs/screenshots/01-chatbot-enquiry.png) | ![Chatbot Guided Booking](docs/screenshots/02-chatbot-guided-booking.png) |
+
+| Isolated User Booking History (`Show my bookings`) | Budget & Group Comparison (`under 2500 for 3 friends`) |
+| :---: | :---: |
+| ![Chatbot My Bookings](docs/screenshots/03-chatbot-my-bookings.png) | ![Chatbot Budget Comparison](docs/screenshots/04-chatbot-complex-query.png) |
+
+---
+
+### 2. 📊 Admin Event Console — Real-Time Data Visuals & Inventory Ops
+
+Protected by strict Admin RBAC (`GET /api/admin/stats`), visualizing confirmed revenue, seat occupancy, category distribution, recent booking activity, audit logs, and one-click CSV export:
+
+#### KPI Cards, Sales & Revenue by Event, and Seat Occupancy Charts
+![Admin KPI and Revenue Charts](docs/screenshots/05-admin-kpi-revenue.png)
+
+#### Category Breakdown Donut Chart, Recent Booking Activity & Event Inventory Table
+![Admin Category Breakdown and Inventory](docs/screenshots/06-admin-category-activity.png)
+
+---
+
+### 3. 🔔 Sold-Out Waitlist Queue & Instant Auto-Notifications
+
+When an event hits `0` seats (`Midnight Jazz & Blues Collective`), attendees join a FIFO waitlist (`Queue #1`) and receive an automatic alert in the navbar bell dropdown the instant seats open up:
+
+| Sold-Out Event Card (`Waitlist #1 · Leave`) | Instant Auto-Alert on Seat Release (`Book Now`) |
+| :---: | :---: |
+| ![Waitlist Event Card](docs/screenshots/07-waitlist-card.png) | ![Waitlist Auto Notification](docs/screenshots/09-waitlist-notification.png) |
+
+#### Dedicated `My Waitlist` Tracker in My Bookings
+![My Waitlist Queue](docs/screenshots/08-waitlist-queue.png)
+
+---
+
+## 🛠️ Local Setup & Running Instructions
 
 ### Option A: One-Command Docker Compose
 
 ```bash
 docker compose up --build
 ```
-
 - **Frontend SPA:** `http://localhost:3000`
 - **Backend API & Swagger Docs:** `http://localhost:8000/api/docs`
 
 ### Option B: Manual Local Setup
 
-#### Prerequisites
-- **Python 3.11+**
-- **Node.js 18+** and **npm 9+**
-
-#### 1. Backend Setup (FastAPI + SQLite)
-
+#### 1. Backend (FastAPI + SQLite)
 ```bash
 cd backend
 python3 -m venv .venv
@@ -112,112 +189,72 @@ source .venv/bin/activate
 # source .venv/Scripts/activate
 
 pip install -r requirements.txt
-
-# Seed demo admin/user accounts, 6 upcoming events, and sample bookings
+cp .env.example .env   # Add your free GEMINI_API_KEY and/or GROQ_API_KEY
 python3 seed.py
-
-# Start the FastAPI server on http://127.0.0.1:8000
 uvicorn app.main:app --reload --port 8000
 ```
 
-Interactive OpenAPI/Swagger documentation is available at `http://127.0.0.1:8000/api/docs`.
-
-**Seeded Demo Accounts** (after running `python3 seed.py`):
-- **Admin:** `admin@eventbook.com` / `Admin@123`
-- **Attendee:** `user@eventbook.com` / `User@123`
-
-#### Optional: Enable Multi-Agent Free-Tier AI Router (Gemini + Groq)
-
-The floating **BookYourShow Assistant** uses a multi-agent fallback router grounded on live SQLite data:
-- **Simple queries**: Gemini Light (`gemini-2.5-flash-lite`) → Gemini High (`gemini-2.5-flash`) → Groq (`llama-3.3-70b-versatile`) → Local Engine.
-- **Complex queries** (comparisons, group budgets, recommendations): Routes directly to the best free model (`gemini-2.5-flash` ↔ `llama-3.3-70b-versatile`) with automatic rate-limit failover.
-
-1. Generate free API keys at [Google AI Studio](https://aistudio.google.com/apikey) and/or [Groq Console](https://console.groq.com/keys).
-2. Create `backend/.env` from `backend/.env.example` (loaded automatically on startup) and restart `uvicorn`:
-
-```bash
-GEMINI_API_KEY=your-free-gemini-api-key
-GROQ_API_KEY=your-free-groq-api-key
-GEMINI_LIGHT_MODEL=gemini-2.5-flash-lite
-GEMINI_HIGH_MODEL=gemini-2.5-flash
-GROQ_BEST_MODEL=llama-3.3-70b-versatile
-COMPLEX_PRIMARY_PROVIDER=gemini
-```
-
-All ticket bookings proposed by the chatbot are strictly executed through `POST /api/events/:id/book` after explicit user confirmation. See [prompts/chatbot-system-prompt.md](prompts/chatbot-system-prompt.md) for the exact runtime system prompt.
-
-#### 2. Frontend Setup (React + Vite + Tailwind CSS)
-
-In a second terminal:
-
+#### 2. Frontend (React + Vite + Tailwind CSS)
 ```bash
 cd frontend
 npm install
 npm run dev
 ```
+Open `http://localhost:5173`. Vite proxies all `/api/*` calls to `http://127.0.0.1:8000`.
 
-Open `http://localhost:5173` in your browser. Vite proxies all `/api/*` requests directly to `http://127.0.0.1:8000`.
-
-#### 3. Running the Test Suite
-
+#### 3. Run the Full 47-Test TDD Suite
 ```bash
 cd backend
-# Run with standard unittest (zero extra test dependencies)
 python3 -m unittest discover -s tests -v
-
-# Or run with pytest and coverage report
+# Or with pytest & coverage:
 pytest --cov=app --cov-report=term-missing
 ```
-
-See [TEST_REPORT.md](TEST_REPORT.md) for the complete 47/47 passing test output.
+See [TEST_REPORT.md](TEST_REPORT.md) for the complete **47 / 47 PASSED (100%)** breakdown.
 
 ---
 
-## REST API Reference
+## 📡 REST API Reference
 
 | Method | Endpoint | Access | Description |
 | :--- | :--- | :--- | :--- |
-| `POST` | `/api/auth/register` | Public | Register a standard `user` account (admin creation restricted to `seed.py` or `ADMIN_INVITE_SECRET`) |
-| `POST` | `/api/auth/login` | Public | Authenticate credentials and receive a JWT (rate-limited) |
-| `GET` | `/api/auth/me` | Authenticated | Return the currently authenticated user's profile |
+| `POST` | `/api/auth/register` | Public | Register a standard `user` account (`admin` blocked unless `ADMIN_INVITE_SECRET` matches) |
+| `POST` | `/api/auth/login` | Public | Authenticate credentials and issue HS256 JWT (rate-limited) |
+| `GET` | `/api/auth/me` | Authenticated | Return current user profile |
 | `GET` | `/api/events/stream` | Public SSE | Real-time Server-Sent Events stream of seat availability updates |
-| `POST` | `/api/events` | Admin only | Create a new event (enforces unique `event_code`, records audit log) |
-| `GET` | `/api/events` | Authenticated | List all upcoming events ordered by `date_time` |
-| `GET` | `/api/events/search` | Authenticated | Filter events by `name`, `venue`, `category`, `start_date`, `end_date`, `min_price`, `max_price` |
-| `PUT` | `/api/events/:id` | Admin only | Update an event's details (rejects duplicate `event_code`, records audit log) |
-| `DELETE` | `/api/events/:id` | Admin only | Delete an event (records audit log) |
-| `POST` | `/api/events/:id/book` | Authenticated | Book tickets (`{ "tickets": N }`) atomically, snapshot total price, broadcast SSE (rate-limited) |
-| `POST` | `/api/events/:id/add-seats` | Admin only | Add seats (`{ "seats": N }`) to an event, record audit log, broadcast SSE |
-| `GET` | `/api/bookings/me` | Authenticated | View the logged-in user's booking history |
-| `POST` | `/api/bookings/:id/cancel` | Booking owner | Cancel a confirmed booking before the event starts, restore seats, broadcast SSE |
-| `GET` | `/api/admin/stats` | Admin only | Aggregated revenue, seat occupancy, category breakdown, and recent booking activity |
-| `GET` | `/api/admin/audit-logs` | Admin only | Recent timestamped administrative activity trail |
-| `GET` | `/api/admin/export/bookings.csv` | Admin only | Downloadable CSV export of the full bookings roster |
-| `POST` | `/api/events/:id/waitlist` | Authenticated | Join the FIFO waitlist for a sold-out upcoming event |
-| `DELETE` | `/api/events/:id/waitlist` | Authenticated | Leave an active event waitlist |
-| `GET` | `/api/waitlist/me` | Authenticated | View the logged-in user's waitlist entries and queue positions |
-| `GET` | `/api/notifications/me` | Authenticated | View unread and read seat-availability notifications |
-| `POST` | `/api/notifications/:id/read` | Owner | Mark a notification as read |
-| `POST` | `/api/chat` | Authenticated | Multi-Agent AI Assistant (Gemini Light → Gemini High → Groq + complex best-model routing + local fallback) |
-| `GET` | `/api/docs` | Public | Interactive Swagger / OpenAPI 3.1 API explorer |
+| `POST` | `/api/events` | Admin only | Create event (unique `event_code`, audit logged) |
+| `GET` | `/api/events` | Authenticated | List upcoming events ordered chronologically |
+| `GET` | `/api/events/search` | Authenticated | Filter by `name`, `venue`, `category`, `start_date`, `end_date`, `min_price`, `max_price` |
+| `PUT` | `/api/events/:id` | Admin only | Update event details (duplicate `event_code` guard, audit logged) |
+| `DELETE` | `/api/events/:id` | Admin only | Delete event (audit logged) |
+| `POST` | `/api/events/:id/book` | Authenticated | Atomic ticket booking, price snapshot, SSE broadcast (rate-limited) |
+| `POST` | `/api/events/:id/add-seats` | Admin only | Add seats, auto-notify waitlisted users, audit log, SSE broadcast |
+| `GET` | `/api/bookings/me` | Authenticated | View logged-in user's booking history |
+| `POST` | `/api/bookings/:id/cancel` | Owner | Cancel confirmed pre-event booking, restore seats, auto-notify waitlist, SSE broadcast |
+| `POST` | `/api/events/:id/waitlist` | Authenticated | Join FIFO waitlist for a sold-out upcoming event |
+| `DELETE` | `/api/events/:id/waitlist` | Authenticated | Leave an active waitlist |
+| `GET` | `/api/waitlist/me` | Authenticated | View user's waitlist entries and queue positions |
+| `GET` | `/api/notifications/me` | Authenticated | View unread and read seat-availability alerts |
+| `POST` | `/api/notifications/:id/read` | Owner | Mark a waitlist notification as read |
+| `POST` | `/api/chat` | Authenticated | Multi-Agent AI Assistant (Gemini Light → Gemini High → Groq + Complex Best-Model Router) |
+| `GET` | `/api/admin/stats` | Admin only | Aggregated revenue, occupancy, category breakdown, and recent activity |
+| `GET` | `/api/admin/audit-logs` | Admin only | Timestamped admin activity trail |
+| `GET` | `/api/admin/export/bookings.csv` | Admin only | Downloadable CSV export (`bookyourshow-bookings.csv`) |
+| `GET` | `/api/health` | Public | Liveness health check (`{"status": "ok"}`) |
+| `GET` | `/api/docs` | Public | Interactive Swagger / OpenAPI 3.1 explorer |
 
 ---
 
-## My AI Usage
+## 🧭 My AI Usage
 
 ### AI Tools Used
-- **Google Gemini**: Primary AI pair-programming assistant used throughout architecture design, Test-Driven Development (TDD), backend/frontend implementation, DevOps configuration, and documentation.
+- **Google Gemini (Pair Programming & Runtime AI):** Used throughout architecture design, strict Red-Green-Refactor TDD, frontend/backend implementation, DevOps configuration, and as the primary free-tier LLM provider inside the BookYourShow Assistant.
+- **Groq Cloud (Runtime AI Failover):** Integrated as the secondary free-tier provider (`llama-3.3-70b-versatile` & `llama-3.1-8b-instant`) inside the multi-agent fallback router.
 
-### How I Used AI
-1. **Requirements Decomposition & Layered Architecture**: Used Gemini to map every endpoint, database constraint, and business rule from the assessment specification into a clean layered FastAPI architecture (`schemas` → `repositories` → `services` → `routers`) backed by file-based SQLite.
-2. **Strict Red-Green-Refactor TDD**: Authored failing tests first for every vertical slice—including core auth/events/bookings, hardened admin RBAC, admin analytics, audit logs, CSV export, rate limiting, security headers, multi-threaded race conditions, and randomized property-based seat conservation invariants—before writing implementation code and refactoring.
-3. **Frontend & DevOps Acceleration**: Used Gemini to scaffold the responsive React 18 + Tailwind CSS 3 interface (charts, Dark Mode, SSE live seat updates, printable QR ticket passes, CSV export, and audit log viewer), plus Docker Compose and GitHub Actions CI workflows.
-4. **Commit Attribution**: Every AI-assisted commit is explicitly tagged with `Co-authored-by: Gemini <gemini@users.noreply.github.com>`.
-
-### Reflection on AI Impact (Where AI Helped & Where TDD Caught Mistakes)
-- **Where AI accelerated delivery**: AI dramatically reduced boilerplate time for Pydantic schemas, SQL aggregations, React modals, and Nginx/Docker/CI configs, freeing time to focus on domain invariants, concurrency safety, and security hardening.
-- **Where AI fell short**:
-  1. *Method-name assumption drift*: When wiring SSE seat broadcasts into the routers after adding new modules, AI initially invoked `EventRepository(db).get_by_id(event_id)` instead of the repository's actual `find_by_id(event_id)` method.
-  2. *Initial public role flexibility*: The first auth draft allowed passing `"role": "admin"` directly to `/api/auth/register` for convenience—a real-world privilege escalation flaw that needed explicit RBAC hardening via `ADMIN_INVITE_SECRET` and seeded accounts.
-  3. *CSS version mismatch*: Early UI prototypes occasionally leaned on Tailwind v4 utility names even though the project targets Tailwind v3.
-- **How TDD prevented regressions**: Running the 34-test suite immediately after every change caught the `EventRepository.get_by_id` mismatch in seconds before it could ever be committed, verified that 8 concurrent booking threads never oversell a 5-seat event, and proved across 40 randomized book/cancel/add-seat operations that `initial_seats + added_seats - confirmed_tickets == seats_available` holds without exception.
+### How AI Accelerated Engineering & How TDD Caught Mistakes
+1. **Strict Red-Green-Refactor Discipline:** Every vertical slice—Auth/RBAC, Events, Atomic Bookings, Admin Analytics, Waitlist Auto-Notifications, Concurrency/Property Invariants, and the Multi-Agent Gemini + Groq Router—was written test-first with failing Red commits before Green implementation commits, all tagged with `Co-authored-by: Gemini <gemini@users.noreply.github.com>`.
+2. **Real Mistakes Caught by TDD & Code Review:**
+   - *Method-name drift:* During SSE integration, AI initially called `EventRepository.get_by_id` instead of `find_by_id`—caught immediately by the automated test suite before commit.
+   - *Privilege escalation hardening:* Early registration scaffolding accepted a `role` field directly; hardened to enforce `403 Forbidden` on public admin signup unless `ADMIN_INVITE_SECRET` verifies.
+   - *`.env` auto-loading gap:* Initial chatbot config relied solely on shell exports, ignoring local `backend/.env` files—fixed with a zero-dependency `.env` loader verified by unit tests.
+   - *Dark-mode input contrast:* Fixed low-contrast form text in dark mode across every modal and filter bar.
+3. **Full Transparency:** Unedited prompt logs are stored in [`prompts/`](prompts/), and the exact runtime multi-agent prompt & routing spec is documented in [`prompts/chatbot-system-prompt.md`](prompts/chatbot-system-prompt.md).
