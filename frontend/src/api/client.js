@@ -86,6 +86,10 @@ export const api = {
   markNotificationRead: (notificationId) =>
     request(`/api/notifications/${notificationId}/read`, { method: 'POST' }),
 
+  // Chatbot
+  sendChatMessage: (message) =>
+    request('/api/chat', { method: 'POST', body: JSON.stringify({ message }) }),
+
   // Admin Analytics, Audit Logs & Export
   getAdminStats: () => request('/api/admin/stats'),
   getAuditLogs: (limit = 30) => request(`/api/admin/audit-logs?limit=${limit}`),

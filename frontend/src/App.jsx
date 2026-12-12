@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { CheckCircle2, X } from 'lucide-react';
 import { api } from './api/client';
+import ChatWidget from './components/ChatWidget';
 import Navbar from './components/Navbar';
 import { useAuth } from './context/AuthContext';
 import AdminPage from './pages/AdminPage';
@@ -140,6 +141,8 @@ export default function App() {
         {resolvedTab === 'bookings' && <MyBookingsPage onNotify={showToast} />}
         {resolvedTab === 'admin' && user.role === 'admin' && <AdminPage onNotify={showToast} />}
       </main>
+
+      <ChatWidget onNotify={showToast} />
     </div>
   );
 }

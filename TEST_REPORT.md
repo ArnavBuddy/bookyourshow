@@ -3,7 +3,7 @@
 **Date:** 2026-12-12  
 **Runner:** `python3 -m unittest discover -s tests -v` (also compatible with `pytest -v`)  
 **Database Mode:** Isolated file-backed SQLite database per test (`tempfile.TemporaryDirectory`)  
-**Overall Result:** **38 / 38 PASSED (100%)**
+**Overall Result:** **43 / 43 PASSED (100%)**
 
 ## Summary by Test Module
 
@@ -15,7 +15,8 @@
 | `tests/test_admin_stats.py` | 3 | 3 | 0 | Admin-only RBAC on `GET /api/admin/stats`, empty-DB zero-division safety, revenue/occupancy/category aggregation, exclusion of cancelled bookings from sales metrics, recent booking feed |
 | `tests/test_enterprise_features.py` | 6 | 6 | 0 | Swagger docs at `/api/docs`, defensive HTTP security headers, Admin Audit Log trail + RBAC, Admin CSV booking export + RBAC, sliding-window rate limiting (429), 8-thread concurrent booking race-condition safety, 40-step randomized property-based seat conservation invariant |
 | `tests/test_waitlist.py` | 4 | 4 | 0 | Auth guards, sold-out-only & upcoming-only waitlist validation, duplicate enrollment (409), FIFO queue positions, leave waitlist, automatic notifications on booking cancellation & admin seat additions, notification ownership & mark-read |
-| **Total** | **38** | **38** | **0** | **All core requirements, RBAC hardening, analytics, waitlist auto-notifications, enterprise security, concurrency, and invariants verified** |
+| `tests/test_chatbot.py` | 5 | 5 | 0 | Auth guard on `/api/chat`, event enquiries & category filtering, isolated user booking lookups, guided booking proposal validation without premature seat mutation, free-tier Gemini API integration & automatic local fallback on error |
+| **Total** | **43** | **43** | **0** | **All core requirements, RBAC, analytics, waitlist, AI chatbot, enterprise security, concurrency, and invariants verified** |
 
 ## How to Re-Run Locally
 
