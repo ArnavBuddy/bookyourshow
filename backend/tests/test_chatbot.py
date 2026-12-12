@@ -1,4 +1,4 @@
-"""TDD tests for the StagePass Multi-Agent AI Event Enquiry & Guided Booking Chatbot."""
+"""TDD tests for the BookYourShow Multi-Agent AI Event Enquiry & Guided Booking Chatbot."""
 
 from datetime import datetime, timedelta, timezone
 from pathlib import Path

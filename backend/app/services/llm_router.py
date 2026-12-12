@@ -237,7 +237,7 @@ class LLMRouter:
         )
 
         system_instruction = (
-            "You are StagePass Assistant, an accurate and helpful event ticket booking assistant. "
+            "You are BookYourShow Assistant, an accurate and helpful event ticket booking assistant. "
             f"{reasoning_hint}"
             "Answer ONLY using the provided JSON data for upcoming events and the logged-in user's bookings. "
             "Never dump all events if the user asked for a specific category, city, price range, or event. "
@@ -321,7 +321,7 @@ class LLMRouter:
             headers={
                 "Content-Type": "application/json",
                 "Authorization": f"Bearer {settings.groq_api_key}",
-                "User-Agent": "StagePass-Assistant/1.0",
+                "User-Agent": "BookYourShow-Assistant/1.0",
             },
             method="POST",
         )

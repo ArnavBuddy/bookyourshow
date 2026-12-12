@@ -1,4 +1,4 @@
-name: StagePass CI
+name: BookYourShow CI
 
 on:
   push:

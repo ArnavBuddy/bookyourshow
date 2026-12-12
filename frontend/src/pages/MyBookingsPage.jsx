@@ -43,7 +43,7 @@ function buildTicketQrSvg(code) {
 }
 
 function openPrintableTicketPass(booking) {
-  const token = `STAGEPASS|B${booking.id}|${booking.event_code}|QTY${booking.tickets}`;
+  const token = `BOOKYOURSHOW|B${booking.id}|${booking.event_code}|QTY${booking.tickets}`;
   const qrSvg = buildTicketQrSvg(token);
   const win = window.open('', '_blank', 'width=720,height=640');
   if (!win) {
@@ -52,7 +52,7 @@ function openPrintableTicketPass(booking) {
   win.document.write(`<!doctype html>
 <html>
 <head>
-  <title>StagePass E-Ticket #${booking.id}</title>
+  <title>BookYourShow E-Ticket #${booking.id}</title>
   <style>
     body { font-family: Inter, system-ui, -apple-system, sans-serif; background: #f8fafc; margin: 0; padding: 32px; color: #0f172a; }
     .pass { max-width: 580px; margin: 0 auto; background: #fff; border: 1px solid #e2e8f0; border-radius: 18px; overflow: hidden; box-shadow: 0 12px 32px rgba(15,23,42,.08); }
@@ -71,7 +71,7 @@ function openPrintableTicketPass(booking) {
 <body>
   <div class="pass">
     <div class="header">
-      <div class="brand">StagePass E-Ticket</div>
+      <div class="brand">BookYourShow E-Ticket</div>
       <div class="badge">CONFIRMED · #${booking.id}</div>
     </div>
     <div class="body">

@@ -1,4 +1,4 @@
-# StagePass — Event Ticket Booking System
+# BookYourShow — Event Ticket Booking System
 
 A full-stack **Event Ticket Booking System** built with **FastAPI**, **SQLite**, **React**, and **Tailwind CSS**, developed using strict **Test-Driven Development (Red-Green-Refactor)**, SOLID architectural principles, real-time seat updates, enterprise security middleware, and full Docker + GitHub Actions CI support.
 
@@ -128,7 +128,7 @@ Interactive OpenAPI/Swagger documentation is available at `http://127.0.0.1:8000
 
 #### Optional: Enable Multi-Agent Free-Tier AI Router (Gemini + Groq)
 
-The floating **StagePass Assistant** uses a multi-agent fallback router grounded on live SQLite data:
+The floating **BookYourShow Assistant** uses a multi-agent fallback router grounded on live SQLite data:
 - **Simple queries**: Gemini Light (`gemini-2.5-flash-lite`) → Gemini High (`gemini-2.5-flash`) → Groq (`llama-3.3-70b-versatile`) → Local Engine.
 - **Complex queries** (comparisons, group budgets, recommendations): Routes directly to the best free model (`gemini-2.5-flash` ↔ `llama-3.3-70b-versatile`) with automatic rate-limit failover.
 

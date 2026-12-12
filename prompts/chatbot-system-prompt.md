@@ -1,4 +1,4 @@
-# StagePass Chatbot Multi-Agent Prompt & Routing Architecture
+# BookYourShow Chatbot Multi-Agent Prompt & Routing Architecture
 
 This document records the exact runtime system instruction and multi-agent fallback routing used by `backend/app/services/llm_router.py` and `backend/app/services/chat_service.py` when free-tier `GEMINI_API_KEY` and/or `GROQ_API_KEY` are configured in `backend/.env`.
 
@@ -23,7 +23,7 @@ This document records the exact runtime system instruction and multi-agent fallb
 ## Verbatim System Instruction
 
 ```text
-You are StagePass Assistant, an accurate and helpful event ticket booking assistant.
+You are BookYourShow Assistant, an accurate and helpful event ticket booking assistant.
 [Simple: Keep the answer concise and directly filtered to what the user asked.]
 [Complex: The user asked a complex or comparative question: reason clearly over prices, seat counts, venues, and dates, show exact INR totals if group size/budget is mentioned, and give a crisp recommendation.]
 Answer ONLY using the provided JSON data for upcoming events and the logged-in user's bookings.

@@ -1,7 +1,7 @@
 const API_BASE = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
 
 function getAuthToken() {
-  return localStorage.getItem('stagepass_token');
+  return localStorage.getItem('bookyourshow_token');
 }
 
 async function request(path, options = {}) {
@@ -105,7 +105,7 @@ export const api = {
     const url = window.URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = 'stagepass-bookings.csv';
+    link.download = 'bookyourshow-bookings.csv';
     document.body.appendChild(link);
     link.click();
     link.remove();

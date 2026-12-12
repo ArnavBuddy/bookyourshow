@@ -6,7 +6,7 @@ const INITIAL_MESSAGES = [
   {
     id: 'welcome',
     sender: 'bot',
-    text: 'Hi! I am your StagePass Assistant. Ask me anything about upcoming events, compare options for a group/budget, check your bookings, or type "Book 2 tickets for <EVENT_CODE>" to reserve seats.',
+    text: 'Hi! I am your BookYourShow Assistant. Ask me anything about upcoming events, compare options for a group/budget, check your bookings, or type "Book 2 tickets for <EVENT_CODE>" to reserve seats.',
     suggested: [
       'List sport events',
       'Compare best events under 2500 for 3 friends',
@@ -89,7 +89,7 @@ export default function ChatWidget({ onNotify }) {
         },
       ]);
       onNotify?.(
-        `Booked ${booking.tickets} ticket(s) for "${booking.event_name}" via StagePass Assistant.`
+        `Booked ${booking.tickets} ticket(s) for "${booking.event_name}" via BookYourShow Assistant.`
       );
     } catch (err) {
       setMessages((prev) => [
@@ -124,7 +124,7 @@ export default function ChatWidget({ onNotify }) {
             <div className="flex items-center gap-2 min-w-0">
               <Sparkles className="h-4 w-4 shrink-0 text-indigo-200" />
               <div className="min-w-0">
-                <p className="text-sm font-bold leading-tight">StagePass Assistant</p>
+                <p className="text-sm font-bold leading-tight">BookYourShow Assistant</p>
                 <p className="truncate text-[10px] text-indigo-200" title={renderSubtitle()}>
                   {renderSubtitle()}
                 </p>

@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field
 
 
 class ChatRequest(BaseModel):
-    """User message submitted to the StagePass assistant."""
+    """User message submitted to the BookYourShow assistant."""
 
     message: str = Field(..., min_length=1, max_length=1000)
 

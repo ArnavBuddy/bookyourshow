@@ -3,7 +3,7 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
-    container_name: stagepass-backend
+    container_name: bookyourshow-backend
     ports:
       - "8000:8000"
     environment:
@@ -15,7 +15,7 @@ services:
       RATE_LIMIT_ENABLED: "true"
       CORS_ORIGINS: "http://localhost:5173,http://localhost:3000"
     volumes:
-      - stagepass_db:/app/data
+      - bookyourshow_db:/app/data
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')"]
       interval: 15s
@@ -26,7 +26,7 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
-    container_name: stagepass-frontend
+    container_name: bookyourshow-frontend
     ports:
       - "3000:80"
     depends_on:
@@ -34,4 +34,4 @@ services:
         condition: service_healthy
 
 volumes:
-  stagepass_db:
+  bookyourshow_db:

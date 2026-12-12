@@ -35,7 +35,7 @@ export default function Navbar({
             </div>
             <div>
               <span className="block text-base font-bold tracking-tight text-slate-900 dark:text-white">
-                StagePass
+                BookYourShow
               </span>
               <span className="block text-[11px] font-medium text-slate-500 dark:text-slate-400">
                 Event Ticket Booking

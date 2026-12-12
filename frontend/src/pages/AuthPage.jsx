@@ -54,7 +54,7 @@ export default function AuthPage({ darkMode, onToggleDarkMode }) {
             <Ticket className="h-6 w-6" />
           </div>
           <div>
-            <span className="text-xl font-bold tracking-tight">StagePass</span>
+            <span className="text-xl font-bold tracking-tight">BookYourShow</span>
             <p className="text-xs text-indigo-200">Event Ticket Booking System</p>
           </div>
         </div>
@@ -110,7 +110,7 @@ export default function AuthPage({ darkMode, onToggleDarkMode }) {
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-white">
               <Ticket className="h-5 w-5" />
             </div>
-            <span className="text-xl font-bold text-slate-900 dark:text-white">StagePass</span>
+            <span className="text-xl font-bold text-slate-900 dark:text-white">BookYourShow</span>
           </div>
 
           <div className="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm dark:border-slate-800 dark:bg-slate-900">

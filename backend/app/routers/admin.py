@@ -80,5 +80,5 @@ def export_bookings_csv(
     return Response(
         content=buffer.getvalue(),
         media_type="text/csv; charset=utf-8",
-        headers={"Content-Disposition": 'attachment; filename="stagepass-bookings.csv"'},
+        headers={"Content-Disposition": 'attachment; filename="bookyourshow-bookings.csv"'},
     )

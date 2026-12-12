@@ -14,17 +14,17 @@ export default function App() {
   const [activeTab, setActiveTab] = useState('events');
   const [toast, setToast] = useState('');
   const [notifications, setNotifications] = useState([]);
-  const [darkMode, setDarkMode] = useState(() => localStorage.getItem('stagepass_theme') === 'dark');
+  const [darkMode, setDarkMode] = useState(() => localStorage.getItem('bookyourshow_theme') === 'dark');
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', darkMode);
-    localStorage.setItem('stagepass_theme', darkMode ? 'dark' : 'light');
+    localStorage.setItem('bookyourshow_theme', darkMode ? 'dark' : 'light');
   }, [darkMode]);
 
   const showToast = useCallback((message) => {
     setToast(message);
-    window.clearTimeout(window.__stagepassToastTimer);
-    window.__stagepassToastTimer = window.setTimeout(() => setToast(''), 6000);
+    window.clearTimeout(window.__bookyourshowToastTimer);
+    window.__bookyourshowToastTimer = window.setTimeout(() => setToast(''), 6000);
   }, []);
 
   const loadNotifications = useCallback(
@@ -91,7 +91,7 @@ export default function App() {
   if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-50 text-sm font-medium text-slate-500 dark:bg-slate-950 dark:text-slate-400">
-        Loading StagePass...
+        Loading BookYourShow...
       </div>
     );
   }

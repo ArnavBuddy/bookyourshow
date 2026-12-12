@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: stagepass-api
+    name: bookyourshow-api
     runtime: python
     rootDir: backend
     plan: free

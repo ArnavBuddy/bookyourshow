@@ -51,7 +51,7 @@ export default function AdminPage({ onNotify }) {
     setError('');
     try {
       await api.downloadBookingsCsv();
-      onNotify('Exported bookings roster to stagepass-bookings.csv.');
+      onNotify('Exported bookings roster to bookyourshow-bookings.csv.');
     } catch (err) {
       setError(err.message || 'Could not export bookings CSV.');
     } finally {

@@ -44,7 +44,7 @@ class Settings:
     """Centralized settings for database, authentication, RBAC, rate limiting, multi-agent AI, and CORS."""
 
     def __init__(self) -> None:
-        self.app_name: str = "Event Ticket Booking System API"
+        self.app_name: str = "BookYourShow — Event Ticket Booking System API"
         self.database_path: str = os.getenv(
             "DATABASE_PATH",
             str(BASE_DIR / "event_booking.db"),

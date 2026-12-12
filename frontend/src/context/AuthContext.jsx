@@ -5,13 +5,13 @@ const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => {
-    const saved = localStorage.getItem('stagepass_user');
+    const saved = localStorage.getItem('bookyourshow_user');
     return saved ? JSON.parse(saved) : null;
   });
-  const [loading, setLoading] = useState(Boolean(localStorage.getItem('stagepass_token')));
+  const [loading, setLoading] = useState(Boolean(localStorage.getItem('bookyourshow_token')));
 
   useEffect(() => {
-    const token = localStorage.getItem('stagepass_token');
+    const token = localStorage.getItem('bookyourshow_token');
     if (!token) {
       setLoading(false);
       return;
@@ -20,19 +20,19 @@ export function AuthProvider({ children }) {
       .me()
       .then((profile) => {
         setUser(profile);
-        localStorage.setItem('stagepass_user', JSON.stringify(profile));
+        localStorage.setItem('bookyourshow_user', JSON.stringify(profile));
       })
       .catch(() => {
-        localStorage.removeItem('stagepass_token');
-        localStorage.removeItem('stagepass_user');
+        localStorage.removeItem('bookyourshow_token');
+        localStorage.removeItem('bookyourshow_user');
         setUser(null);
       })
       .finally(() => setLoading(false));
   }, []);
 
   const persistSession = (authResponse) => {
-    localStorage.setItem('stagepass_token', authResponse.access_token);
-    localStorage.setItem('stagepass_user', JSON.stringify(authResponse.user));
+    localStorage.setItem('bookyourshow_token', authResponse.access_token);
+    localStorage.setItem('bookyourshow_user', JSON.stringify(authResponse.user));
     setUser(authResponse.user);
   };
 
@@ -49,8 +49,8 @@ export function AuthProvider({ children }) {
   };
 
   const logout = () => {
-    localStorage.removeItem('stagepass_token');
-    localStorage.removeItem('stagepass_user');
+    localStorage.removeItem('bookyourshow_token');
+    localStorage.removeItem('bookyourshow_user');
     setUser(null);
   };
 
